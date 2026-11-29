@@ -20,9 +20,15 @@ services:
     ports:
       - "127.0.0.1:3001:3001"     # CloudCLI web UI, localhost only
       - "127.0.0.1:8080:8080"     # Antigravity Claude proxy API + dashboard, localhost only
+      - "127.0.0.1:51121:51121"   # Antigravity Google OAuth callback, localhost only
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./data/cloudcli:/home/claude/.cloudcli   # CloudCLI account database (web UI username/password)
       - ./workspace:/workspace
     environment:
       - TZ=UTC          # Change to your timezone
+      #
+      # The Antigravity dashboard (port 8080) treats Docker-published traffic as
+      # remote and returns 403 Forbidden unless a password is set. The UI asks
+      # for it once per browser. Use a strong, unique value.
+      # - WEBUI_PASSWORD=choose-a-strong-password

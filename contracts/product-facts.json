@@ -140,6 +140,15 @@
       "defaultBinding": "127.0.0.1"
     },
     {
+      "id": "antigravity-oauth-callback",
+      "label": "Antigravity Google OAuth callback",
+      "protocol": "tcp",
+      "start": 51121,
+      "end": 51121,
+      "publishedByDefault": true,
+      "defaultBinding": "127.0.0.1"
+    },
+    {
       "id": "codex-auth-callback",
       "label": "Codex authentication callback",
       "protocol": "tcp",

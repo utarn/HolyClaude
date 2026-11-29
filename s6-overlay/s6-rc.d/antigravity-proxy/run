@@ -4,6 +4,10 @@
 export HOME=/home/claude
 export PORT="${HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT:-8080}"
 export HOST=0.0.0.0
+# Docker-published requests arrive from the bridge gateway, which the WebUI
+# treats as a remote machine. Without a password the dashboard returns 403
+# Forbidden. Accept the HolyClaude-prefixed name or the upstream name.
+export WEBUI_PASSWORD="${HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD:-${WEBUI_PASSWORD:-}}"
 # Let the WebUI's Claude CLI tab read and write the mounted Claude config.
 export CLAUDE_CONFIG_PATH="${CLAUDE_CONFIG_PATH:-$HOME/.claude}"
 cd /home/claude || exit 1

@@ -290,6 +290,7 @@ services:
     ports:
       - "127.0.0.1:3001:3001"              # CloudCLI web UI, localhost only
       - "127.0.0.1:8080:8080"              # Antigravity Claude proxy API + dashboard, localhost only
+      - "127.0.0.1:51121:51121"            # Antigravity Google OAuth callback, localhost only
     volumes:
       #
       # ./data/claude — Your settings, credentials, API keys, and Claude's memory.
@@ -311,6 +312,11 @@ services:
       - ./workspace:/workspace
     environment:
       - TZ=UTC                             # Your timezone (e.g., America/New_York, Europe/London)
+      #
+      # The Antigravity dashboard treats Docker-published traffic as remote.
+      # Set a password or the dashboard and add-account flow return 403.
+      # The UI asks for it once per browser.
+      # - WEBUI_PASSWORD=choose-a-strong-password
 ```
 
 Then:
@@ -369,6 +375,12 @@ services:
       # with HOLYCLAUDE_ANTIGRAVITY_PORT if 8080 is already in use.
       #
       - "127.0.0.1:${HOLYCLAUDE_ANTIGRAVITY_PORT:-8080}:8080"
+      #
+      # Antigravity Google OAuth callback — keep the host and container sides
+      # identical; Google redirects the account popup to localhost:51121.
+      # Bound to localhost only.
+      #
+      - "127.0.0.1:51121:51121"
       #
       # Dev server ports — uncomment as needed.
       # These let you access dev servers running inside the container from your host browser.
@@ -456,6 +468,14 @@ services:
       # - GEMINI_API_KEY=your_key
       # - OPENAI_API_KEY=your_key
       # - CURSOR_API_KEY=your_key
+      #
+      # ANTIGRAVITY DASHBOARD PASSWORD (required through Docker)
+      # Docker-published requests arrive from the bridge gateway, which the
+      # dashboard treats as remote. Without a password the dashboard and its
+      # add-account flow return 403 Forbidden. The UI asks for it once per browser.
+      # HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD is accepted as an alias.
+      #
+      # - WEBUI_PASSWORD=choose-a-strong-password
       #
       # WEB UI BASE PATH (optional)
       # Use only when a reverse proxy mounts HolyClaude below a path.
@@ -761,14 +781,18 @@ The shipped `~/.claude/settings.json` already points Claude Code at it:
 
 1. Open `http://localhost:8080` from the Docker host.
 2. Go to **Accounts** → **Add Account**.
-3. Complete Google OAuth. On a headless host, use the dashboard's manual authorization option: copy the URL, authorize on another machine, and paste the code back.
+3. Complete Google OAuth. The dashboard opens a popup that redirects to `localhost:51121`; the shipped compose files publish that callback port on loopback. On a headless host, use the dashboard's manual authorization option instead: copy the URL, authorize on another machine, and paste the code back.
+
+> **Docker note:** The dashboard refuses requests that arrive through a published port unless a WebUI password is set, because the container sees Docker's bridge gateway as a remote machine. Set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in the container environment, recreate the container, and enter that password when the dashboard prompts. Without it, the dashboard and the add-account flow return `403 Forbidden`.
 
 Verify the proxy and its quota state:
 
 ```bash
-curl http://localhost:8080/health
-curl "http://localhost:8080/account-limits?format=table"
+curl -H "x-webui-password: $WEBUI_PASSWORD" http://localhost:8080/health
+curl -H "x-webui-password: $WEBUI_PASSWORD" "http://localhost:8080/account-limits?format=table"
 ```
+
+These endpoints are password-protected when `WEBUI_PASSWORD` is set. Without a password they are limited to loopback clients inside the container, so a host-side `curl` gets `403 Forbidden`.
 
 Account state, config, and usage history live in `~/.config/antigravity-proxy`, which HolyClaude links to `./data/claude/.config/antigravity-proxy`, so they survive container recreation.
 
@@ -779,6 +803,7 @@ Account state, config, and usage history live in `~/.config/antigravity-proxy`, 
 |----------|---------|----------|
 | `HOLYCLAUDE_ANTIGRAVITY_PORT` | `8080` | Host-side Compose port mapped to container port `8080` |
 | `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` | `8080` | Container-side proxy port read by the s6 service. If you change it, update the Compose mapping and `ANTHROPIC_BASE_URL` too. |
+| `WEBUI_PASSWORD` | *(unset)* | Password for the Antigravity dashboard. **Required when the dashboard is reached through Docker's published port**; the proxy otherwise returns 403 for non-loopback clients. `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is accepted as an alias. |
 
 Shipped model aliases:
 

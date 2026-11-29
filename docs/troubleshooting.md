@@ -163,6 +163,25 @@ Then close and reopen the Web Terminal tab. This keeps the Docker image the same
 
 ---
 
+### Antigravity dashboard returns 403 Forbidden
+
+**Symptom:** The dashboard at `http://localhost:8080` loads, but `/api/config`, the log stream, and the Add Account flow return `Forbidden: set a WebUI password (WEBUI_PASSWORD) to use the WebUI from another machine.`
+
+**Cause:** The proxy only accepts non-loopback WebUI clients when a password is set. Inside Docker, even a connection from the host arrives through the bridge gateway, so the proxy treats it as remote.
+
+**Fix:** Set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in the container environment, recreate the container, and enter that password when the dashboard prompts:
+
+```yaml
+environment:
+  - WEBUI_PASSWORD=choose-a-strong-password
+```
+
+Keep port `8080` bound to `127.0.0.1` or put a private access layer in front of it.
+
+If Google consent succeeds but the account never appears, the OAuth popup could not reach the callback server. The shipped compose files publish `127.0.0.1:51121:51121` for this; keep both sides identical. On a headless host, use **Manual Mode** in the Add Account dialog and paste the callback URL or code back.
+
+---
+
 ### CloudCLI reports "unable to open database file"
 
 **Symptom:** CloudCLI repeatedly reports `unable to open database file` after `/home/claude/.cloudcli` is mounted.

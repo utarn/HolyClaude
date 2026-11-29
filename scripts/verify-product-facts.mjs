@@ -212,12 +212,13 @@ export function validateProductFacts(facts, schema) {
     || facts.licenses.thirdPartyNotices !== 'https://github.com/CoderLuii/HolyClaude/blob/master/THIRD-PARTY-NOTICES') {
     throw new Error('product facts: license links are incorrect');
   }
-  if (!sameMembers(facts.ports.map((port) => port.id), ['cloudcli', 'antigravity-proxy', 'codex-auth-callback', 'ssh', 'mosh'])) {
+  if (!sameMembers(facts.ports.map((port) => port.id), ['cloudcli', 'antigravity-proxy', 'antigravity-oauth-callback', 'codex-auth-callback', 'ssh', 'mosh'])) {
     throw new Error('product facts: unexpected port inventory');
   }
   const expectedPorts = new Map([
     ['cloudcli', { protocol: 'tcp', start: 3001, end: 3001, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['antigravity-proxy', { protocol: 'tcp', start: 8080, end: 8080, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
+    ['antigravity-oauth-callback', { protocol: 'tcp', start: 51121, end: 51121, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['codex-auth-callback', { protocol: 'tcp', start: 1455, end: 1455, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
     ['ssh', { protocol: 'tcp', start: 22, end: 22, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
     ['mosh', { protocol: 'udp', start: 60000, end: 60010, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
@@ -390,9 +391,12 @@ export function verifyProductSources(facts, root) {
 
   requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:3001:3001"/m, 'CloudCLI port does not match Compose');
   requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:8080:8080"/m, 'antigravity-proxy port does not match Compose');
+  requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:51121:51121"/m, 'antigravity-oauth-callback port does not match Compose');
   requireMatch(activeComposeFiles[1], /^\s*-\s*"127\.0\.0\.1:\$\{HOLYCLAUDE_HOST_PORT:-3001\}:3001"/m, 'CloudCLI port does not match full Compose');
   requireMatch(activeComposeFiles[1], /^\s*-\s*"127\.0\.0\.1:\$\{HOLYCLAUDE_ANTIGRAVITY_PORT:-8080\}:8080"/m, 'antigravity-proxy port does not match full Compose');
+  requireMatch(activeComposeFiles[1], /^\s*-\s*"127\.0\.0\.1:51121:51121"/m, 'antigravity-oauth-callback port does not match full Compose');
   requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:8080:8080"/m, 'antigravity-proxy port does not match rootless Podman Compose');
+  requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:51121:51121"/m, 'antigravity-oauth-callback port does not match rootless Podman Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:1455:1455"/m, 'codex-auth-callback port does not match full Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:2222:22"/m, 'ssh port does not match full Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:60000-60010:60000-60010\/udp"/m, 'mosh port does not match full Compose');

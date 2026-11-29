@@ -13,6 +13,11 @@
 - Added a pinned `utarn/engineer-skills` copy and boot-time installation into the Claude, Codex/agents, Gemini, Antigravity, Cursor, and Copilot skill directories. `HOLYCLAUDE_ENGINEER_SKILLS=off` skips the copies.
 - Mounted `.claude` directories and `CLAUDE_CONFIG_DIR` paths now receive the default `settings.json` on every boot when the file is missing, instead of only on first boot.
 
+### Fixed
+
+- The Antigravity dashboard now receives a configurable WebUI password (`WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`). Docker-published traffic arrives from the bridge gateway, so the proxy previously rejected the dashboard and Add Account flow with `403 Forbidden`.
+- Every compose profile publishes the Google OAuth callback on `127.0.0.1:51121:51121`, so the dashboard's account popup can complete instead of timing out after Google consent.
+
 ## [1.7.0] - 11/16/2026
 
 ### Changed

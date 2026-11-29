@@ -26,6 +26,7 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
       - "127.0.0.1:8080:8080"  # Antigravity Claude proxy API + dashboard
+      - "127.0.0.1:51121:51121"  # Antigravity Google OAuth callback, localhost only
     volumes:
       - ./data/claude:/home/claude/.claude:Z
       - ./data/cloudcli:/home/claude/.cloudcli:Z
@@ -34,3 +35,8 @@ services:
       - TZ=UTC
       - PUID=1000
       - PGID=1000
+      #
+      # The Antigravity dashboard (port 8080) treats Podman-published traffic as
+      # remote and returns 403 Forbidden unless a password is set. The UI asks
+      # for it once per browser. Use a strong, unique value.
+      # - WEBUI_PASSWORD=choose-a-strong-password

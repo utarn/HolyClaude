@@ -37,6 +37,7 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 | `TZ` | `UTC` | Container timezone ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) |
 | `PUID` | `1000` | Docker-style container user ID remap. Rootless Podman users should use `docker-compose.podman-rootless.yaml`. |
 | `PGID` | `1000` | Docker-style container group ID remap. Rootless Podman users should use `docker-compose.podman-rootless.yaml`. |
+| `WEBUI_PASSWORD` | *(unset)* | Antigravity dashboard password. Required when the dashboard is reached through Docker's published port, because the container sees the bridge gateway as a remote client. `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is accepted as an alias. |
 
 ### Performance
 
@@ -354,6 +355,7 @@ If you opt in, put its configuration and data beneath a persistent directory, su
 |------|---------|--------------|
 | `127.0.0.1:3001` | CloudCLI web UI | Exposed on the Docker host only |
 | `127.0.0.1:8080` | Antigravity Claude proxy API and dashboard | Exposed on the Docker host only |
+| `127.0.0.1:51121` | Antigravity Google OAuth callback | Exposed on the Docker host only |
 | `127.0.0.1:2222 -> 22` | Optional SSH | Commented out |
 | `127.0.0.1:60000-60010/udp` | Optional Mosh UDP range | Commented out |
 | `3000` | Dev server (Next.js, Express) | Commented out |
@@ -424,7 +426,9 @@ The default `settings.json` at `~/.claude/settings.json`:
 
 ### Antigravity Claude Proxy
 
-The image installs `antigravity-claude-proxy` 3.2.0 from a checksum-pinned npm tarball in both variants. Its s6 longrun service listens on container port `8080` and stores accounts, configuration, and usage history in `~/.config/antigravity-proxy`, linked to the durable `.claude` mount. Add Google accounts from the dashboard at `http://localhost:8080` (use manual authorization on headless hosts), then verify with `curl http://localhost:8080/health`. The upstream project warns that Google has banned accounts connected to this proxy; use a secondary account. Set `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` only if you also update the Compose mapping and `ANTHROPIC_BASE_URL`.
+The image installs `antigravity-claude-proxy` 3.2.0 from a checksum-pinned npm tarball in both variants. Its s6 longrun service listens on container port `8080` and stores accounts, configuration, and usage history in `~/.config/antigravity-proxy`, linked to the durable `.claude` mount. Add Google accounts from the dashboard at `http://localhost:8080`, then verify with `curl -H "x-webui-password: $WEBUI_PASSWORD" http://localhost:8080/health`. The upstream project warns that Google has banned accounts connected to this proxy; use a secondary account. Set `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` only if you also update the Compose mapping and `ANTHROPIC_BASE_URL`.
+
+The dashboard rejects non-loopback clients unless `WEBUI_PASSWORD` is set. Docker-published traffic arrives from the bridge gateway, so set a password in the container environment and enter it when the dashboard prompts. The s6 service also accepts `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` as an alias. The shipped compose files publish `127.0.0.1:51121:51121` so the Google OAuth popup can redirect back to the proxy's callback server; on a headless host, use the dashboard's manual authorization option instead.
 
 ### Permission Modes
 
