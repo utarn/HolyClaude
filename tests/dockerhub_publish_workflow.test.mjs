@@ -52,3 +52,12 @@ test('the build job uses the fast overlay recipe with pinned per-variant bases',
   assert.match(buildJob, /BASE_IMAGE=\$\{\{ matrix\.base_image \}\}/);
   assert.doesNotMatch(buildJob, /^\s+file: \.\/Dockerfile\s*$/m);
 });
+
+test('the workflow publishes to the internal registry', () => {
+  assert.match(workflow, /^name: Publish Docker image to registry2\.zarimpun\.com\/ddmt\/holyclaude$/m);
+  assert.match(workflow, /^  IMAGE_NAME: registry2\.zarimpun\.com\/ddmt\/holyclaude$/m);
+  assert.equal((workflow.match(/registry: registry2\.zarimpun\.com/g) ?? []).length, 2);
+  assert.match(workflow, /username: \$\{\{ secrets\.REGISTRY_USERNAME \}\}/);
+  assert.match(workflow, /password: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}/);
+  assert.doesNotMatch(workflow, /DOCKERHUB_TOKEN|DOCKERHUB_USERNAME/);
+});

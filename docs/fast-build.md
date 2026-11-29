@@ -9,11 +9,11 @@ published image as its base and applies only the fork delta.
 ## Usage
 
 ```bash
-scripts/build-fast.sh          # full, tags utarn/holyclaude:latest and :fast
-scripts/build-fast.sh slim     # slim, tags utarn/holyclaude:slim and :fast-slim
+scripts/build-fast.sh          # full, tags registry2.zarimpun.com/ddmt/holyclaude:latest and :fast
+scripts/build-fast.sh slim     # slim, tags registry2.zarimpun.com/ddmt/holyclaude:slim and :fast-slim
 ```
 
-The compose files already reference `utarn/holyclaude:latest` / `:slim`, so after a
+The compose files already reference `registry2.zarimpun.com/ddmt/holyclaude:latest` / `:slim`, so after a
 build `docker compose up -d` uses the freshly built image with no further changes.
 
 ## First run
@@ -61,7 +61,7 @@ together.
 
 ## Scope
 
-This is the recipe GitHub uses to publish `utarn/holyclaude` images
+This is the recipe GitHub uses to publish `registry2.zarimpun.com/ddmt/holyclaude` images
 (`.github/workflows/dockerhub-publish.yml` builds `Dockerfile.fast` with the pinned
 per-variant base). The canonical `Dockerfile` remains in the repo for a from-scratch,
 fully reproducible build, but it is no longer part of the publish path.

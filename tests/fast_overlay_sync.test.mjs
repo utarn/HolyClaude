@@ -123,8 +123,8 @@ test('build script is executable, selects both variants, and tags compose names'
     'slim)',
     '--build-arg BASE_IMAGE="$base"',
     '--build-arg VARIANT="$variant"',
-    'utarn/holyclaude:latest',
-    'utarn/holyclaude:slim',
+    'registry2.zarimpun.com/ddmt/holyclaude:latest',
+    'registry2.zarimpun.com/ddmt/holyclaude:slim',
   ]) {
     assert.ok(buildScript.includes(expected), `build script should contain ${expected}`);
   }

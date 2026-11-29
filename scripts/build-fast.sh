@@ -7,11 +7,11 @@ variant="${1:-full}"
 case "$variant" in
   full)
     base="coderluii/holyclaude:1.7.0@sha256:f2af1afe95acd474231aa37cba2ee7efed8268ce6ca0e76544a0557cf114ff1b"
-    tags=(-t utarn/holyclaude:latest -t utarn/holyclaude:fast)
+    tags=(-t registry2.zarimpun.com/ddmt/holyclaude:latest -t registry2.zarimpun.com/ddmt/holyclaude:fast)
     ;;
   slim)
     base="coderluii/holyclaude:1.7.0-slim@sha256:43c92641206937a52ec5189abcf19d9869a5cf2af355ebff799997c4a03c07f4"
-    tags=(-t utarn/holyclaude:slim -t utarn/holyclaude:fast-slim)
+    tags=(-t registry2.zarimpun.com/ddmt/holyclaude:slim -t registry2.zarimpun.com/ddmt/holyclaude:fast-slim)
     ;;
   *)
     echo "usage: $0 [full|slim]" >&2
