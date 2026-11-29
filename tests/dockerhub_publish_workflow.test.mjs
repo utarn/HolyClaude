@@ -26,3 +26,15 @@ test('the workflow targets the Linux-only runner label', () => {
   assert.equal((workflow.match(/runs-on: holyclaude-linux/g) ?? []).length, 3);
   assert.doesNotMatch(workflow, /runs-on: self-hosted/);
 });
+
+test('the architecture check uses the host without a registry pull', () => {
+  assert.match(workflow, /run: test "\$\(uname -m\)" = x86_64/);
+  assert.doesNotMatch(workflow, /docker run --rm alpine/);
+});
+
+test('build and publish jobs isolate Docker credentials per job', () => {
+  assert.equal(
+    (workflow.match(/DOCKER_CONFIG=\$\{RUNNER_TEMP\}\/docker-config/g) ?? []).length,
+    2,
+  );
+});
