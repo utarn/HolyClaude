@@ -54,7 +54,7 @@ env:
 jobs:
   prepare:
     name: resolve image tags
-    runs-on: self-hosted
+    runs-on: holyclaude-linux
     timeout-minutes: 10
     permissions:
       contents: read
@@ -131,7 +131,7 @@ jobs:
   build:
     name: build ${{ matrix.variant }}/${{ matrix.arch }}
     needs: prepare
-    runs-on: self-hosted
+    runs-on: holyclaude-linux
     timeout-minutes: 360
     permissions:
       contents: read
@@ -210,7 +210,7 @@ jobs:
     needs:
       - prepare
       - build
-    runs-on: self-hosted
+    runs-on: holyclaude-linux
     timeout-minutes: 30
     permissions:
       actions: read

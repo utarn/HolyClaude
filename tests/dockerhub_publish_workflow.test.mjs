@@ -21,3 +21,8 @@ test('the workflow describes the native self-hosted linux/amd64 runner', () => {
   assert.doesNotMatch(workflow, /QEMU/);
   assert.doesNotMatch(workflow, /macOS arm64 runner/);
 });
+
+test('the workflow targets the Linux-only runner label', () => {
+  assert.equal((workflow.match(/runs-on: holyclaude-linux/g) ?? []).length, 3);
+  assert.doesNotMatch(workflow, /runs-on: self-hosted/);
+});
