@@ -770,7 +770,7 @@ holyclaude/
 | Git global और XDG configuration | `/home/claude/.gitconfig`, `/home/claude/.config/git` | `./data/claude/.gitconfig`, `./data/claude/.config/git` | **हां** |
 | GitHub CLI configuration और authentication | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **हां** |
 | आपका code और projects | `/workspace` | `./workspace` | **हां** |
-| CloudCLI अकाउंट | `/home/claude/.cloudcli` | *(default में केवल container में — नीचे देखें)* | नहीं (opt-in उपलब्ध) |
+| CloudCLI अकाउंट | `/home/claude/.cloudcli` | `cloudcli-data` (Docker named volume) | **हां** |
 
 HolyClaude startup में नया default file बनाने से पहले saved Claude Code session restore करता है। इससे rebuild और recreate real OAuth/API session को onboarding state से replace नहीं करते।
 
@@ -782,8 +782,9 @@ HolyClaude startup में नया default file बनाने से प�
 - GitHub CLI configuration और authentication
 - `/home/claude/.claude` में stored Codex, Gemini, और Cursor file-based config और authentication। Environment variables से दी गई keys Compose या host environment में रहती हैं।
 
-### आप क्या दोबारा करेंगे (10 सेकंड):
-- CloudCLI वेब अकाउंट — quick signup, बस इतना ही (जब तक नीचे persistence enable न करें)
+### दोबारा करने की कोई ज़रूरत नहीं
+
+CloudCLI वेब अकाउंट `cloudcli-data` में persist होता है, इसलिए rebuild के बाद नया account बनाने की ज़रूरत नहीं। दूसरे account से शुरू करने के लिए नीचे देखें।
 
 ### पहले-boot setup को दोबारा trigger करना:
 ```bash
@@ -794,11 +795,13 @@ docker compose restart holyclaude
 
 > **`./data/claude/`:** इस folder को पूरी तरह delete न करें। इसमें Claude Code data होता है और v1.5.5 से GitHub CLI credentials भी हो सकते हैं। इसे git में commit, व्यापक रूप से share या unencrypted backup में store न करें।
 
-### CloudCLI account को persist करना (optional, केवल local storage)
+### CloudCLI account की persistence
 
-Default में, CloudCLI account database (`~/.cloudcli`) container-local है और rebuild पर wipe हो जाती है। Account दोबारा बनाने में 10 सेकंड लगते हैं, इसलिए ज़्यादातर लोग इसे ऐसे ही छोड़ देते हैं।
+Quick-start और full Compose files `/home/claude/.cloudcli` को `cloudcli-data` नाम के Docker volume से mount करते हैं। CloudCLI में बनाया गया web account उसी volume की SQLite database में रहता है और `docker compose down`, image pulls, rebuilds और `--force-recreate` के बाद भी बचा रहता है।
 
-अगर आप चाहते हैं कि यह rebuilds के बाद भी बचे, तो अपने compose file में एक **named Docker volume** जोड़ें:
+अगर आपने पहले HolyClaude इस volume के बिना चलाया था, तो upgrade के बाद पहला start नए account से होगा; उसके बाद यह persist रहेगा।
+
+अगर आप अपनी Compose file इस्तेमाल करते हैं, तो volume उसी तरह mount करें:
 
 ```yaml
 services:
@@ -806,10 +809,10 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
-      - cloudcli-data:/home/claude/.cloudcli   # add this line
+      - cloudcli-data:/home/claude/.cloudcli
 
 volumes:
-  cloudcli-data:                                # and this block
+  cloudcli-data:
 ```
 
 CloudCLI शुरू होने से पहले HolyClaude इस directory को तैयार करता है। नए Docker volumes को `claude:claude` ownership मिलती है; सामान्य root startup में मौजूदा local volumes की ownership `PUID`/`PGID` के अनुसार ठीक की जाती है। Mount read-only हो या ठीक न किया जा सके, तो startup बार-बार `unable to open database file` दिखाने के बजाय path और UID/GID के साथ रुक जाता है। Rootless Podman के लिए दिए गए keep-id Compose file को `:Z` के साथ इस्तेमाल करें; `:U` host ownership बदलता है और default नहीं है।
@@ -981,7 +984,7 @@ CloudCLI `/workspace` के बजाय `/home/claude` पर खुलता 
 
 **कारण:** SMB/CIFS network mounts पर SQLite databases। CIFS उस file-level locking को support नहीं करता जो SQLite को चाहिए।
 
-**Fix:** Network shares पर SQLite databases store न करें। HolyClaude इसी कारण container-local storage में `.cloudcli` रखता है। अगर आपके अपने SQLite databases `/workspace` में NAS पर हैं, तो उन्हें local path पर move करें।
+**Fix:** Network shares पर SQLite databases store न करें। HolyClaude इसी कारण `.cloudcli` को Docker-local storage (named volume `cloudcli-data`) में रखता है। अगर आपके अपने SQLite databases `/workspace` में NAS पर हैं, तो उन्हें local path पर move करें।
 </details>
 
 <details>
@@ -1047,7 +1050,7 @@ id -g  # → यह आपका PGID है
 |-------|-----|------------|
 | "Continue in Shell" button टूटा हुआ | CloudCLI upstream bug (terminal init में race condition) | इसके बजाय **Web Terminal** plugin उपयोग करें (pre-installed) |
 | Cursor CLI "Command timeout" | कोई API key configure नहीं — केवल cosmetic, किसी चीज़ को affect नहीं करता | `CURSOR_API_KEY` सेट करें या ignore करें |
-| Rebuild पर CloudCLI अकाउंट खो जाता है | SQLite network mounts पर persist नहीं कर सकता — intentional trade-off | अकाउंट दोबारा बनाएं (~10 सेकंड) |
+| Rebuild पर CloudCLI अकाउंट खो जाता है (volume के बिना custom Compose) | यह केवल तब होता है जब default `cloudcli-data` mount न हो | बताया गया local named volume जोड़ें या अकाउंट दोबारा बनाएं (~10 सेकंड) |
 | Web push notifications "not supported" | CloudCLI में browser limitation, standard behavior | इसके बजाय Apprise notifications उपयोग करें (देखें [सूचनाएं](#bell-notifications)) |
 
 <p align="right">

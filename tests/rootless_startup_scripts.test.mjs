@@ -6,6 +6,8 @@ const entrypoint = readFileSync('scripts/entrypoint.sh', 'utf8');
 const bootstrap = readFileSync('scripts/bootstrap.sh', 'utf8');
 const cloudcliRun = readFileSync('s6-overlay/s6-rc.d/cloudcli/run', 'utf8');
 const dockerfile = readFileSync('Dockerfile', 'utf8');
+const defaultCompose = readFileSync('docker-compose.yaml', 'utf8');
+const fullCompose = readFileSync('docker-compose.full.yaml', 'utf8');
 const podmanCompose = readFileSync('docker-compose.podman-rootless.yaml', 'utf8');
 const rootlessDocs = [
   readFileSync('README.md', 'utf8'),
@@ -39,6 +41,13 @@ test('cloudcli service skips s6 privilege drop when already non-root', () => {
 test('image prepares the CloudCLI state directory for fresh volume copy-up', () => {
   assert.match(dockerfile, /mkdir -p \/home\/claude\/\.cloudcli/);
   assert.match(dockerfile, /chown claude:claude \/home\/claude\/\.cloudcli/);
+});
+
+test('docker compose profiles persist CloudCLI account state', () => {
+  for (const compose of [defaultCompose, fullCompose]) {
+    assert.match(compose, /cloudcli-data:\/home\/claude\/\.cloudcli/);
+    assert.match(compose, /^volumes:\n\s+cloudcli-data:/m);
+  }
 });
 
 test('rootless Podman profile persists CloudCLI state with SELinux labeling', () => {

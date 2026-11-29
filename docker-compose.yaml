@@ -22,5 +22,9 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
+      - cloudcli-data:/home/claude/.cloudcli   # CloudCLI account database; keeps the web account across recreates
     environment:
       - TZ=UTC          # Change to your timezone
+
+volumes:
+  cloudcli-data:        # Docker-local storage; do not point this at a NAS, SMB, or NFS share

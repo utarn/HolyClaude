@@ -157,9 +157,9 @@ Then close and reopen the Web Terminal tab. This keeps the Docker image the same
 
 **Cause:** SQLite uses file-level locking that CIFS/SMB doesn't support properly.
 
-**Fix:** Don't store SQLite databases on network mounts. HolyClaude keeps `.cloudcli` in container-local storage for this reason. If you're using your own SQLite databases in `/workspace` on a network mount, move them to a local path.
+**Fix:** Don't store SQLite databases on network mounts. HolyClaude keeps `.cloudcli` on Docker-local storage for this reason. If you're using your own SQLite databases in `/workspace` on a network mount, move them to a local path.
 
-> If you want the CloudCLI account to persist across rebuilds, use a **Docker-local named volume** for `/home/claude/.cloudcli` (see the README's Data & Persistence section). Use the default local storage, not an NFS/SMB volume driver or remote-storage options. A volume name alone does not guarantee local storage. Never bind-mount `.cloudcli` to a NAS, SMB, or NFS path.
+> The quick-start and full Compose files persist the CloudCLI account in a **Docker-local named volume** (`cloudcli-data`) at `/home/claude/.cloudcli` (see the README's Data & Persistence section). Use the default local storage, not an NFS/SMB volume driver or remote-storage options. A volume name alone does not guarantee local storage. Never bind-mount `.cloudcli` to a NAS, SMB, or NFS path.
 
 ---
 
@@ -481,7 +481,7 @@ services:
     volumes:
       - /mnt/docker/holyclaude/data/claude:/home/claude/.claude
       - /mnt/docker/holyclaude/workspace:/workspace
-      # Optional: Docker-local persistence for the CloudCLI account database.
+      # Docker-local persistence for the CloudCLI account database.
       - cloudcli-data:/home/claude/.cloudcli
 
 volumes:
@@ -509,7 +509,7 @@ The persistent paths are deliberately narrower than the user home:
 | `/home/claude/.gitconfig` | `./data/claude/.gitconfig` | Migrated and symlinked unless explicitly overridden |
 | `/home/claude/.config/git` | `./data/claude/.config/git` | Migrated and symlinked unless explicitly overridden |
 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | Migrated and symlinked unless explicitly overridden; may contain a token |
-| `/home/claude/.cloudcli` | `cloudcli-data` named volume | Optional CloudCLI account database persistence on Docker-local storage |
+| `/home/claude/.cloudcli` | `cloudcli-data` named volume | Default CloudCLI account database persistence on Docker-local storage |
 | `/workspace` | `./workspace` | Projects and working files |
 | `/home/claude/.local` | None | Application files are image-owned and replaced by image upgrades |
 

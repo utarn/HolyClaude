@@ -192,7 +192,7 @@ Codex has separate configurable near-parity controls:
 - **Subsequent boots:** Bootstrap skipped (sentinel file exists)
 - **Re-trigger bootstrap:** Delete `~/.claude/.holyclaude-bootstrapped`
 - **Credentials survive rebuilds:** `~/.claude/` is bind-mounted
-- **CloudCLI account:** container-local by default; persist it with a local named volume at `/home/claude/.cloudcli` when needed. Do not place SQLite state on network mounts.
+- **CloudCLI account:** persisted by the default Compose files in the local `cloudcli-data` named volume at `/home/claude/.cloudcli`. Do not place SQLite state on network mounts.
 
 ## Tips
 

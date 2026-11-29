@@ -423,6 +423,11 @@ export function verifyProductSources(facts, root) {
     || !activeComposeFiles[0].includes('./data/claude:/home/claude/.claude')) {
     throw new Error('shared workspace and credential context do not match Compose');
   }
+  for (const source of activeComposeFiles.slice(0, 2)) {
+    if (!source.includes('cloudcli-data:/home/claude/.cloudcli')) {
+      throw new Error('CloudCLI account persistence does not match Compose');
+    }
+  }
 
   if (!notify.includes(`FLAG_FILE = "/home/claude/.claude/notify-on"`) || facts.notifications.marker !== '~/.claude/notify-on') {
     throw new Error('notification marker does not match notify.py');

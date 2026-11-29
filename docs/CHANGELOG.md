@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The quick-start and full Compose files now persist the CloudCLI web account in the `cloudcli-data` named volume at `/home/claude/.cloudcli`. The account survives container recreates instead of requiring a new signup every time.
+
 ## [1.7.0] - 11/16/2026
 
 ### Changed

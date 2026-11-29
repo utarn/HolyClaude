@@ -128,7 +128,7 @@ Leave it unset for root-hostname serving.
 | Path | Purpose |
 |------|---------|
 | `/home/claude/.claude` | Claude settings, file-based credentials stored there, Claude memory, and the saved Claude Code session — **persist this** |
-| `/home/claude/.cloudcli` | Optional CloudCLI account database — use a local named volume |
+| `/home/claude/.cloudcli` | CloudCLI account database — persisted in the local `cloudcli-data` named volume by the default Compose files |
 | `/workspace` | Your code and projects |
 
 HolyClaude prepares `.cloudcli` before the service starts. Fresh Docker volumes inherit the correct owner, and root-starting Docker repairs existing local-volume ownership to `PUID`/`PGID`. An unusable or read-only mount now stops startup with a direct remedy instead of repeating `unable to open database file`.

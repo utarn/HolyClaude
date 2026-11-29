@@ -770,7 +770,7 @@ holyclaude/
 | Configuracion global de Git y XDG | `/home/claude/.gitconfig`, `/home/claude/.config/git` | `./data/claude/.gitconfig`, `./data/claude/.config/git` | **Si** |
 | Configuracion y autenticacion de GitHub CLI | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **Si** |
 | Tu codigo y proyectos | `/workspace` | `./workspace` | **Si** |
-| Cuenta de CloudCLI | `/home/claude/.cloudcli` | *(solo en el contenedor por defecto — ver abajo)* | No (opt-in disponible) |
+| Cuenta de CloudCLI | `/home/claude/.cloudcli` | `cloudcli-data` (volumen Docker con nombre) | **Si** |
 
 HolyClaude restaura la sesion guardada de Claude Code antes de que el arranque pueda crear un archivo por defecto nuevo. Asi los rebuilds y recreates no reemplazan una sesion OAuth/API real con estado de onboarding.
 
@@ -782,8 +782,9 @@ HolyClaude restaura la sesion guardada de Claude Code antes de que el arranque p
 - Configuracion y autenticacion de GitHub CLI
 - Configuracion y autenticacion basadas en archivos de Codex, Gemini y Cursor bajo `/home/claude/.claude`. Las claves proporcionadas por variables de entorno permanecen en Compose o en el entorno del host.
 
-### Lo que tendras que repetir (10 segundos):
-- Cuenta web de CloudCLI — registro rapido, eso es todo (a menos que actives la persistencia abajo)
+### Nada que repetir
+
+La cuenta web de CloudCLI se conserva en `cloudcli-data`, asi que no tienes que crear una cuenta nueva tras reconstruir. Para empezar con otra cuenta, mira abajo.
 
 ### Volver a activar la configuracion del primer arranque:
 ```bash
@@ -794,11 +795,13 @@ docker compose restart holyclaude
 
 > **`./data/claude/`:** No elimines la carpeta por completo. Contiene datos guardados de sesion y configuracion de Claude Code, y desde v1.5.5 puede contener credenciales de GitHub CLI. No la confirmes en git, no la compartas ampliamente ni la guardes en copias de seguridad sin cifrar.
 
-### Persistir la cuenta de CloudCLI (opcional, solo almacenamiento local)
+### Persistencia de la cuenta de CloudCLI
 
-Por defecto, la base de datos de la cuenta de CloudCLI (`~/.cloudcli`) es local al contenedor y se borra al reconstruir. Volver a crear la cuenta tarda 10 segundos, asi que la mayoria de la gente lo deja asi.
+Los archivos Compose de inicio rapido y completo montan `/home/claude/.cloudcli` desde el volumen Docker con nombre `cloudcli-data`. La cuenta web creada en CloudCLI vive en la base de datos SQLite de ese volumen y sobrevive a `docker compose down`, pulls de imagen, reconstrucciones y `--force-recreate`.
 
-Si quieres que sobreviva a las reconstrucciones, agrega un **named Docker volume** a tu compose file:
+Si antes ejecutaste HolyClaude sin este volumen, el primer arranque tras actualizar empieza con una cuenta nueva; a partir de ahi se conserva.
+
+Si usas un archivo Compose propio, monta el volumen de la misma forma:
 
 ```yaml
 services:
@@ -806,10 +809,10 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
-      - cloudcli-data:/home/claude/.cloudcli   # add this line
+      - cloudcli-data:/home/claude/.cloudcli
 
 volumes:
-  cloudcli-data:                                # and this block
+  cloudcli-data:
 ```
 
 HolyClaude prepara este directorio antes de iniciar CloudCLI. Los volúmenes Docker nuevos heredan el propietario `claude:claude`; los volúmenes locales existentes se corrigen a `PUID`/`PGID` durante el inicio normal como root. Si el montaje es de solo lectura o no se puede corregir, el inicio se detiene indicando la ruta y el UID/GID en vez de repetir `unable to open database file`. Para Podman rootless, usa el archivo Compose keep-id incluido con `:Z`; `:U` cambia la propiedad en el host y no es el valor predeterminado.
@@ -980,7 +983,7 @@ CloudCLI abre en `/home/claude` en lugar de `/workspace`.
 
 **Causa:** Bases de datos SQLite en montajes de red SMB/CIFS. CIFS no admite el bloqueo de archivos a nivel que SQLite requiere.
 
-**Solucion:** No almacenes bases de datos SQLite en recursos compartidos de red. HolyClaude mantiene `.cloudcli` en almacenamiento local del contenedor precisamente por esta razon. Si tienes tus propias bases de datos SQLite en `/workspace` en un NAS, muevedlas a una ruta local.
+**Solucion:** No almacenes bases de datos SQLite en recursos compartidos de red. HolyClaude mantiene `.cloudcli` en almacenamiento local de Docker (el volumen con nombre `cloudcli-data`) precisamente por esta razon. Si tienes tus propias bases de datos SQLite en `/workspace` en un NAS, muevedlas a una ruta local.
 </details>
 
 <details>
@@ -1046,7 +1049,7 @@ Estos no son errores de HolyClaude — son problemas upstream o compromisos inte
 |-------|-----|------------|
 | Boton "Continue in Shell" roto | Error upstream de CloudCLI (condicion de carrera en la inicializacion del terminal) | Usa el plugin **Web Terminal** en su lugar (pre-instalado) |
 | Cursor CLI "Command timeout" | Sin clave de API configurada — solo cosmético, no afecta nada | Establece `CURSOR_API_KEY` o ignoralo |
-| Cuenta de CloudCLI perdida al reconstruir | SQLite no puede persistir en montajes de red — compromiso intencional | Vuelve a crear la cuenta (~10 segundos) |
+| Cuenta de CloudCLI perdida al reconstruir (Compose propio sin el volumen) | Solo ocurre si falta el montaje predeterminado `cloudcli-data` | Agrega el volumen local documentado o vuelve a crear la cuenta (~10 segundos) |
 | Notificaciones push web "not supported" | Limitacion del navegador en CloudCLI, comportamiento estandar | Usa las notificaciones de Apprise en su lugar (ver [Notificaciones](#bell-notificaciones)) |
 
 <p align="right">

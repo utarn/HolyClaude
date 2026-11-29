@@ -274,7 +274,7 @@ Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and
 | `/home/claude/.gitconfig` | `./data/claude/.gitconfig` | Migrated and symlinked unless `GIT_CONFIG_GLOBAL` overrides it |
 | `/home/claude/.config/git` | `./data/claude/.config/git` | Migrated and symlinked unless Git or XDG overrides it |
 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | Migrated and symlinked unless `GH_CONFIG_DIR` or XDG overrides it; may contain a token |
-| `/home/claude/.cloudcli` | `cloudcli-data` named volume | Optional CloudCLI account database persistence on Docker-local storage; do not place SQLite state on SMB, NFS, or a NAS share |
+| `/home/claude/.cloudcli` | `cloudcli-data` named volume | CloudCLI account database, persisted by default on Docker-local storage; do not place SQLite state on SMB, NFS, or a NAS share |
 | `/workspace` | `./workspace` | Bind mount for projects and working files |
 | `/home/claude/.local` | None | Application files are image-owned and replaced by image upgrades |
 
@@ -288,9 +288,11 @@ Environment variables and secrets configured in Compose remain host/Compose conf
 | `./workspace` | `/workspace` | Your code and projects |
 | `./data/ssh/authorized_keys` | `/run/holyclaude-ssh/authorized_keys` | Optional read-only SSH public keys file |
 | `holyclaude-ssh` | `/var/lib/holyclaude-ssh` | Optional named volume for stable SSH host keys |
-| `cloudcli-data` | `/home/claude/.cloudcli` | Optional local named volume for the CloudCLI account database |
+| `cloudcli-data` | `/home/claude/.cloudcli` | Docker-local named volume for the CloudCLI account database; mounted by the quick-start and full Compose files |
 
-Fresh `cloudcli-data` volumes inherit ownership from the image. During root-starting Docker startup, HolyClaude repairs existing local volumes to `PUID`/`PGID` and verifies write access as the runtime user. Rootless Podman does not perform privileged repair; use `docker-compose.podman-rootless.yaml` with `keep-id` and `:Z`.
+The quick-start and full Compose files mount `cloudcli-data` by default, so the CloudCLI web account survives recreates. Fresh `cloudcli-data` volumes inherit ownership from the image. During root-starting Docker startup, HolyClaude repairs existing local volumes to `PUID`/`PGID` and verifies write access as the runtime user. Rootless Podman does not perform privileged repair; use `docker-compose.podman-rootless.yaml` with `keep-id` and `:Z`.
+
+To reset the account, remove the volume with `docker compose down --volumes`; the `./data/claude` and `./workspace` bind mounts are not removed.
 
 Keep CloudCLI's SQLite state on local storage. `:Z` supplies SELinux labeling. Podman's `:U` changes host ownership recursively, so it is not part of the supported default.
 

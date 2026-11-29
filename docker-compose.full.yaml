@@ -33,6 +33,7 @@ services:
     volumes:
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
+      - cloudcli-data:/home/claude/.cloudcli   # CloudCLI account database; keeps the web account across recreates
       # --- Optional SSH/Mosh remote shell state ---
       # Keep authorized_keys outside .claude and /workspace. Mount it read-only.
       # - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
@@ -105,5 +106,6 @@ services:
       # - HOLYCLAUDE_MOSH_UDP_START=60000
       # - HOLYCLAUDE_MOSH_UDP_END=60010
 
-# volumes:
-#   holyclaude-ssh:
+volumes:
+  cloudcli-data:        # Docker-local storage; do not point this at a NAS, SMB, or NFS share
+  # holyclaude-ssh:

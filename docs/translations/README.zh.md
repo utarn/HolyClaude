@@ -770,7 +770,7 @@ holyclaude/
 | Git 全局配置和 XDG 设置 | `/home/claude/.gitconfig`, `/home/claude/.config/git` | `./data/claude/.gitconfig`, `./data/claude/.config/git` | **是** |
 | GitHub CLI 配置和身份验证 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **是** |
 | 你的代码和项目 | `/workspace` | `./workspace` | **是** |
-| CloudCLI 账户 | `/home/claude/.cloudcli` | *(默认仅容器内 — 见下文)* | 否（可选持久化） |
+| CloudCLI 账户 | `/home/claude/.cloudcli` | `cloudcli-data`（Docker 命名卷） | **是** |
 
 HolyClaude 会在启动创建新的默认文件之前恢复已保存的 Claude Code 会话。这样 rebuild 和 recreate 不会用 onboarding 状态替换真实的 OAuth/API 会话。
 
@@ -782,8 +782,9 @@ HolyClaude 会在启动创建新的默认文件之前恢复已保存的 Claude C
 - GitHub CLI 配置和身份验证
 - 存储在 `/home/claude/.claude` 下的 Codex、Gemini 和 Cursor 文件配置及身份验证。通过环境变量提供的密钥仍保留在 Compose 或主机环境中。
 
-### 需要重新完成的操作（10 秒）：
-- CloudCLI Web 账户，快速注册即可（除非你启用下方的持久化）
+### 无需重新完成
+
+CloudCLI Web 账户保存在 `cloudcli-data` 中，因此重建后无需创建新账户。如需换用其他账户，请见下文。
 
 ### 重新触发首次启动配置：
 ```bash
@@ -794,11 +795,13 @@ docker compose restart holyclaude
 
 > **`./data/claude/`:** 不要删除整个目录。它包含 Claude Code 数据，并且从 v1.5.5 起可能包含 GitHub CLI 凭据。不要将其提交到 git、广泛共享或存入未加密的备份。
 
-### 持久化 CloudCLI 账户（可选，仅本地存储）
+### CloudCLI 账户持久化
 
-默认情况下，CloudCLI 账户数据库（`~/.cloudcli`）是容器本地的，重建时会被清除。重新创建账户只需 10 秒，所以大多数人直接跳过。
+快速启动和完整 Compose 文件通过名为 `cloudcli-data` 的 Docker 卷挂载 `/home/claude/.cloudcli`。在 CloudCLI 中创建的 Web 账户保存在该卷的 SQLite 数据库中，因此可以跨 `docker compose down`、拉取镜像、重建和 `--force-recreate` 保留。
 
-如果你想让它在重建后保留，在 compose 文件中添加一个 **named Docker volume**：
+如果你以前在没有此卷的情况下运行过 HolyClaude，升级后的首次启动会创建新账户；此后该账户会持久保留。
+
+如果你使用自定义 Compose 文件，请按同样方式挂载此卷:
 
 ```yaml
 services:
@@ -806,10 +809,10 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
-      - cloudcli-data:/home/claude/.cloudcli   # add this line
+      - cloudcli-data:/home/claude/.cloudcli
 
 volumes:
-  cloudcli-data:                                # and this block
+  cloudcli-data:
 ```
 
 HolyClaude 会在 CloudCLI 启动前准备此目录。新的 Docker volume 会继承 `claude:claude` 所有权；现有本地 volume 会在正常的 root 启动过程中按 `PUID`/`PGID` 修复。如果挂载为只读或无法修复，启动会显示路径和 UID/GID 后停止，而不是反复输出 `unable to open database file`。Rootless Podman 请使用随附的 keep-id Compose 文件和 `:Z`；`:U` 会改写主机所有权，因此不是默认设置。
@@ -981,7 +984,7 @@ CloudCLI 打开到 `/home/claude` 而非 `/workspace`。
 
 **原因：** SQLite 数据库存储在 SMB/CIFS 网络挂载上。CIFS 不支持 SQLite 所需的文件级锁定。
 
-**解决方案：** 不要将 SQLite 数据库存储在网络共享上。HolyClaude 将 `.cloudcli` 保存在容器本地存储中正是出于这个原因。如果你在 NAS 上的 `/workspace` 中有自己的 SQLite 数据库，请将它们迁移到本地路径。
+**解决方案：** 不要将 SQLite 数据库存储在网络共享上。HolyClaude 将 `.cloudcli` 保存在 Docker 本地存储（名为 `cloudcli-data` 的卷）中正是出于这个原因。如果你在 NAS 上的 `/workspace` 中有自己的 SQLite 数据库，请将它们迁移到本地路径。
 </details>
 
 <details>
@@ -1047,7 +1050,7 @@ id -g  # → this is your PGID
 |-------|-----|------------|
 | "Continue in Shell" 按钮无效 | CloudCLI 上游 bug（终端初始化中的竞争条件） | 改用 **Web Terminal** 插件（已预装） |
 | Cursor CLI "Command timeout" | 未配置 API 密钥，仅为视觉提示，不影响任何功能 | 设置 `CURSOR_API_KEY` 或忽略 |
-| 重建后 CloudCLI 账户丢失 | SQLite 无法在网络挂载上持久化，有意为之的权衡 | 重新创建账户（约 10 秒） |
+| 重建后 CloudCLI 账户丢失（自定义 Compose 未挂载卷） | 仅在缺少默认 `cloudcli-data` 挂载时发生 | 添加文档中的本地命名卷，或重新创建账户（约 10 秒） |
 | Web 推送通知"不支持" | CloudCLI 中的浏览器限制，标准行为 | 改用 Apprise 通知（参见[通知](#bell-notifications)） |
 
 <p align="right">

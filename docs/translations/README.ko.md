@@ -770,7 +770,7 @@ holyclaude/
 | Git 전역 및 XDG 구성 | `/home/claude/.gitconfig`, `/home/claude/.config/git` | `./data/claude/.gitconfig`, `./data/claude/.config/git` | **예** |
 | GitHub CLI 구성 및 인증 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **예** |
 | 코드 및 프로젝트 | `/workspace` | `./workspace` | **예** |
-| CloudCLI 계정 | `/home/claude/.cloudcli` | *(기본적으로 컨테이너 전용 — 아래 참조)* | 아니요 (opt-in 가능) |
+| CloudCLI 계정 | `/home/claude/.cloudcli` | `cloudcli-data`(Docker 명명된 볼륨) | **예** |
 
 HolyClaude는 시작 중 새 기본 파일을 만들기 전에 저장된 Claude Code 세션을 복원합니다. 그래서 rebuild와 recreate가 실제 OAuth/API 세션을 온보딩 상태로 바꾸지 않습니다.
 
@@ -782,8 +782,9 @@ HolyClaude는 시작 중 새 기본 파일을 만들기 전에 저장된 Claude 
 - GitHub CLI 구성 및 인증
 - `/home/claude/.claude`에 저장된 Codex, Gemini, Cursor의 파일 기반 구성 및 인증. 환경 변수로 제공한 키는 Compose 또는 호스트 환경에 남습니다.
 
-### 다시 해야 할 것 (10초):
-- CloudCLI 웹 계정 — 빠른 가입, 그게 전부 (아래 영속성을 활성화하지 않는 한)
+### 다시 할 필요 없음
+
+CloudCLI 웹 계정은 `cloudcli-data`에 유지되므로 rebuild 후 새 계정을 만들 필요가 없습니다. 다른 계정으로 시작하려면 아래를 참고하세요.
 
 ### 첫 부팅 설정 재실행:
 ```bash
@@ -794,11 +795,13 @@ docker compose restart holyclaude
 
 > **`./data/claude/`:** 이 폴더 전체를 삭제하지 마세요. Claude Code 데이터가 들어 있으며 v1.5.5부터 GitHub CLI 자격 증명도 포함될 수 있습니다. git에 커밋하거나 널리 공유하거나 암호화되지 않은 백업에 저장하지 마세요.
 
-### CloudCLI 계정 영속화 (선택 사항, 로컬 스토리지만)
+### CloudCLI 계정 영속성
 
-기본적으로 CloudCLI 계정 데이터베이스(`~/.cloudcli`)는 컨테이너 로컬이며 재빌드 시 삭제됩니다. 계정 재생성은 10초면 되므로 대부분의 사람들은 그냥 둡니다.
+빠른 시작 및 전체 Compose 파일은 `/home/claude/.cloudcli`를 `cloudcli-data`라는 이름의 Docker 볼륨에서 마운트합니다. CloudCLI에서 만든 웹 계정은 해당 볼륨의 SQLite 데이터베이스에 저장되며 `docker compose down`, 이미지 pull, rebuild, `--force-recreate` 후에도 유지됩니다.
 
-재빌드 후에도 유지하려면 compose 파일에 **named Docker volume**을 추가하세요:
+이전에 이 볼륨 없이 HolyClaude를 실행했다면 업그레이드 후 첫 시작은 새 계정으로 시작되며, 이후에는 유지됩니다.
+
+사용자 지정 Compose 파일을 사용하는 경우 같은 방식으로 볼륨을 마운트하세요:
 
 ```yaml
 services:
@@ -806,10 +809,10 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
-      - cloudcli-data:/home/claude/.cloudcli   # add this line
+      - cloudcli-data:/home/claude/.cloudcli
 
 volumes:
-  cloudcli-data:                                # and this block
+  cloudcli-data:
 ```
 
 HolyClaude는 CloudCLI가 시작되기 전에 이 디렉터리를 준비합니다. 새 Docker volume은 `claude:claude` 소유권을 상속하고, 기존 로컬 volume은 일반 root 시작 시 `PUID`/`PGID`에 맞게 수정됩니다. Mount가 읽기 전용이거나 수정할 수 없으면 `unable to open database file`을 반복하는 대신 경로와 UID/GID를 표시하고 시작을 중단합니다. Rootless Podman에서는 제공된 keep-id Compose 파일과 `:Z`를 사용하세요. `:U`는 호스트 소유권을 다시 쓰므로 기본값이 아닙니다.
@@ -981,7 +984,7 @@ CloudCLI가 `/workspace` 대신 `/home/claude`를 엽니다.
 
 **원인:** SMB/CIFS 네트워크 마운트의 SQLite 데이터베이스. CIFS는 SQLite가 필요로 하는 파일 수준 잠금을 지원하지 않습니다.
 
-**해결책:** 네트워크 공유에 SQLite 데이터베이스를 저장하지 마세요. HolyClaude는 정확히 이 이유로 `.cloudcli`를 컨테이너 로컬 스토리지에 유지합니다. NAS의 `/workspace`에 자체 SQLite 데이터베이스가 있다면 로컬 경로로 이동하세요.
+**해결책:** 네트워크 공유에 SQLite 데이터베이스를 저장하지 마세요. HolyClaude는 정확히 이 이유로 `.cloudcli`를 Docker 로컬 스토리지(명명된 볼륨 `cloudcli-data`)에 유지합니다. NAS의 `/workspace`에 자체 SQLite 데이터베이스가 있다면 로컬 경로로 이동하세요.
 </details>
 
 <details>
@@ -1047,7 +1050,7 @@ compose 파일에서 설정하세요:
 |-------|-----|------------|
 | "Continue in Shell" 버튼 불작동 | CloudCLI 업스트림 버그 (터미널 초기화의 레이스 컨디션) | 대신 **Web Terminal** 플러그인 사용 (사전 설치됨) |
 | Cursor CLI "Command timeout" | API 키 미설정 — 외관상 문제만, 어떤 것도 영향 없음 | `CURSOR_API_KEY` 설정 또는 무시 |
-| 재빌드 시 CloudCLI 계정 소실 | SQLite가 네트워크 마운트에 영속될 수 없음 — 의도적인 트레이드오프 | 계정 재생성 (~10초) |
+| 재빌드 시 CloudCLI 계정 소실(볼륨 없는 사용자 지정 Compose) | 기본 `cloudcli-data` 마운트가 없을 때만 발생 | 문서의 로컬 named volume을 추가하거나 계정을 다시 생성(~10초) |
 | 웹 푸시 알림 "not supported" | CloudCLI의 브라우저 제한, 표준 동작 | 대신 Apprise 알림 사용 ([알림](#bell-notifications) 참조) |
 
 <p align="right">
