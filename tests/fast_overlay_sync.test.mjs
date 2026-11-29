@@ -51,6 +51,7 @@ test('fast overlay copies every fork-only runtime artifact', () => {
     'scripts/secure-cli-persistence.py',
     'scripts/notify.py',
     'scripts/holyclaude-mosh-server',
+    'scripts/patch-antigravity-add-account.mjs',
     'config/settings.json',
     'config/claude-memory-full.md',
     'config/claude-memory-slim.md',
@@ -62,6 +63,13 @@ test('fast overlay copies every fork-only runtime artifact', () => {
     /^COPY s6-overlay\/s6-rc\.d\/ \/etc\/s6-overlay\/s6-rc\.d\/$/m,
     'overlay should copy every s6 service definition in one layer',
   );
+});
+
+test('fast overlay patches the Antigravity Add Account binding', () => {
+  const proxySection = section('Antigravity Claude Proxy');
+  assert.match(proxySection, /node \/usr\/local\/bin\/patch-antigravity-add-account\.mjs/);
+  assert.match(proxySection, /addAccountWeb\(\)/);
+  assert.match(proxySection, /! grep -Fq '@click="addAccountWeb"'/);
 });
 
 test('fast overlay replaces only the Netlify sharp module', () => {

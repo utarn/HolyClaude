@@ -2,8 +2,8 @@
   "$schema": "./product-facts.v1.schema.json",
   "schemaVersion": 1,
   "release": {
-    "tag": "v1.7.0",
-    "dockerVersion": "1.7.0"
+    "tag": "v1.7.1",
+    "dockerVersion": "1.7.1"
   },
   "registries": {
     "dockerHub": {

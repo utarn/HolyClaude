@@ -14,7 +14,7 @@ FROM ${BASE_IMAGE}
 
 ARG VARIANT=full
 ARG TARGETARCH
-ARG HOLYCLAUDE_VERSION=1.7.0
+ARG HOLYCLAUDE_VERSION=1.7.1
 
 # ---------- Delta build args (mirror Dockerfile) ----------
 ARG CHROMIUM_DEBIAN_VERSION_AMD64=156.0.8078.114-1~deb12u1
@@ -58,7 +58,7 @@ RUN set -eux; \
     rm -rf /tmp/chromium-debs /var/lib/apt/lists/*
 
 # ---------- Fork runtime files (one layer; the base already has 102) ----------
-COPY scripts/entrypoint.sh scripts/bootstrap.sh scripts/holyclaude-mosh-server scripts/persist-claude-json.mjs scripts/prepare-cli-persistence.sh scripts/secure-cli-persistence.py scripts/notify.py scripts/ensure-claude-defaults.sh scripts/install-engineer-skills.sh scripts/claude-bypass-wrapper.sh /usr/local/bin/
+COPY scripts/entrypoint.sh scripts/bootstrap.sh scripts/holyclaude-mosh-server scripts/persist-claude-json.mjs scripts/prepare-cli-persistence.sh scripts/secure-cli-persistence.py scripts/notify.py scripts/ensure-claude-defaults.sh scripts/install-engineer-skills.sh scripts/claude-bypass-wrapper.sh scripts/patch-antigravity-add-account.mjs /usr/local/bin/
 RUN set -eux; \
     chmod +x /usr/local/bin/entrypoint.sh \
       /usr/local/bin/bootstrap.sh \
@@ -110,6 +110,9 @@ RUN set -eux; \
     test -f /usr/local/lib/node_modules/antigravity-claude-proxy/public/css/style.css && \
     test -f /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js && \
     antigravity-claude-proxy --help >/dev/null && \
+    node /usr/local/bin/patch-antigravity-add-account.mjs /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html && \
+    test "$(grep -Fc '@click="addAccountWeb()"' /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html)" = "1" && \
+    ! grep -Fq '@click="addAccountWeb"' /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html && \
     rm -f "$ANTIGRAVITY_PROXY_TARBALL"
 
 # ---------- engineer-skills (pinned) ----------

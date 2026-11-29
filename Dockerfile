@@ -575,6 +575,7 @@ USER root
 # Anthropic-compatible proxy backed by Antigravity Cloud Code. Installed from the
 # version-pinned npm tarball. Antigravity rotates builds, so the tarball hash is
 # intentionally not pinned; the version assertion below still binds the install.
+COPY scripts/patch-antigravity-add-account.mjs /tmp/patch-antigravity-add-account.mjs
 RUN set -eux; \
     ANTIGRAVITY_PROXY_TARBALL="/tmp/antigravity-claude-proxy-${ANTIGRAVITY_PROXY_VERSION}.tgz"; \
     curl --disable --retry 8 --retry-all-errors --retry-max-time 300 --remove-on-error --connect-timeout 15 --max-time 300 -fsSL -o "$ANTIGRAVITY_PROXY_TARBALL" \
@@ -585,7 +586,10 @@ RUN set -eux; \
     test -f /usr/local/lib/node_modules/antigravity-claude-proxy/public/css/style.css && \
     test -f /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js && \
     antigravity-claude-proxy --help >/dev/null && \
-    rm -f "$ANTIGRAVITY_PROXY_TARBALL"
+    node /tmp/patch-antigravity-add-account.mjs /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html && \
+    test "$(grep -Fc '@click="addAccountWeb()"' /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html)" = "1" && \
+    ! grep -Fq '@click="addAccountWeb"' /usr/local/lib/node_modules/antigravity-claude-proxy/public/index.html && \
+    rm -f "$ANTIGRAVITY_PROXY_TARBALL" /tmp/patch-antigravity-add-account.mjs
 
 # ---------- engineer-skills (pinned) ----------
 RUN set -eux; \
@@ -979,6 +983,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 # ---------- s6-overlay as PID 1 ----------
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-ARG HOLYCLAUDE_VERSION=1.7.0
+ARG HOLYCLAUDE_VERSION=1.7.1
 LABEL org.opencontainers.image.source=https://github.com/CoderLuii/HolyClaude
 LABEL org.opencontainers.image.version=${HOLYCLAUDE_VERSION}

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.7.1] - 11/29/2026
 
 ### Changed
 
@@ -15,7 +15,9 @@
 
 ### Fixed
 
-- The Antigravity dashboard now works through Docker without a manual password. When `WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is unset, the s6 service generates a per-container password, stores it in the persisted proxy config, and writes it to `~/.config/antigravity-proxy/webui-password`. Docker-published traffic arrives from the bridge gateway, so the proxy previously rejected the dashboard and Add Account flow with `403 Forbidden`.
+- The Antigravity dashboard now defaults to the known WebUI password `holyclaude`. When `WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is unset, the s6 service stores the default in the persisted proxy config and writes it to `~/.config/antigravity-proxy/webui-password`; a password changed in the dashboard still survives restarts. Docker-published traffic arrives from the bridge gateway, so the proxy previously rejected the dashboard and Add Account flow with `403 Forbidden`. Change the default before exposing port `8080` beyond localhost or a VPN.
+- Fixed the dashboard's Add Account button, which forwarded the click event as the email and requested `/api/auth/url?email=%5Bobject%20PointerEvent%5D`. Both build paths patch the upstream binding to `addAccountWeb()` at build time.
+- Documented `ALLOWED_HOSTS` for hostname access. The proxy only accepts `localhost`, IP literals, and listed hosts; opening the dashboard by hostname without it returns `403 Forbidden: untrusted Host header`.
 - Every compose profile publishes the Google OAuth callback on `127.0.0.1:51121:51121`, so the dashboard's account popup can complete instead of timing out after Google consent.
 
 ## [1.7.0] - 11/16/2026

@@ -5,9 +5,11 @@ export HOME=/home/claude
 export PORT="${HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT:-8080}"
 export HOST=0.0.0.0
 # Docker-published requests arrive from the bridge gateway, which the WebUI
-# treats as a remote machine. Without a password the dashboard returns 403
-# Forbidden. An explicit password wins; otherwise generate one per container
-# and keep it in the proxy config so the dashboard can change it later.
+# treats as a remote machine, so the dashboard needs a WebUI password. An
+# explicit password wins; otherwise use the known HolyClaude default and keep
+# it in the proxy config so a password changed in the dashboard survives
+# restarts. The default is intentionally predictable; change it before
+# exposing port 8080 beyond localhost/VPN.
 CONFIG_DIR="$HOME/.config/antigravity-proxy"
 CONFIG_FILE="$CONFIG_DIR/config.json"
 PASSWORD_FILE="$CONFIG_DIR/webui-password"
@@ -37,7 +39,7 @@ if (raw.trim()) {
 }
 if (!config || typeof config !== "object" || Array.isArray(config)) process.exit(2);
 if (typeof config.webuiPassword !== "string" || !config.webuiPassword) {
-  config.webuiPassword = require("node:crypto").randomBytes(24).toString("base64url");
+  config.webuiPassword = "holyclaude";
   fs.mkdirSync(path.dirname(configFile), { recursive: true });
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
 }
@@ -51,9 +53,9 @@ process.stdout.write(config.webuiPassword);
     unset WEBUI_PASSWORD
     echo "[antigravity-proxy] WebUI password is stored in $PASSWORD_FILE"
   else
-    WEBUI_PASSWORD="$(as_claude node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
+    WEBUI_PASSWORD="holyclaude"
     export WEBUI_PASSWORD
-    echo "[antigravity-proxy] WARNING: $CONFIG_FILE is unreadable or invalid; using a temporary WebUI password for this boot" >&2
+    echo "[antigravity-proxy] WARNING: $CONFIG_FILE is unreadable or invalid; using the default WebUI password for this boot" >&2
   fi
 fi
 # Let the WebUI's Claude CLI tab read and write the mounted Claude config.

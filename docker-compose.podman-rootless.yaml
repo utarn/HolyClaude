@@ -37,8 +37,13 @@ services:
       - PGID=1000
       #
       # The Antigravity dashboard (port 8080) treats Podman-published traffic as
-      # remote and needs a password. Leave this unset to auto-generate one per
-      # container, then read it with:
-      #   podman exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password
-      # Or override it with your own value:
+      # remote and needs a WebUI password. The default is "holyclaude"; the
+      # active value is stored in:
+      #   /home/claude/.config/antigravity-proxy/webui-password
+      # Change it here, or in the dashboard settings, before exposing port 8080
+      # beyond localhost or a VPN. HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD is an alias.
       # - WEBUI_PASSWORD=choose-a-strong-password
+      #
+      # The proxy accepts localhost, IP literals, and explicitly listed hosts.
+      # If you open the dashboard by hostname (e.g. http://myhost:8080), add it:
+      # - ALLOWED_HOSTS=myhost

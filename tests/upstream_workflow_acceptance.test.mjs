@@ -50,9 +50,13 @@ test('source workflow validates PR and master changes and scheduled scans cannot
   assert.match(monitorWorkflow, /schedule:/);
   assert.match(monitorWorkflow, /published scan \(\$\{\{ matrix\.variant \}\}, \$\{\{ matrix\.arch \}\}\)/);
   assert.match(monitorWorkflow, /ubuntu-24\.04-arm/);
-  const release = JSON.parse(readFileSync('contracts/product-facts.json', 'utf8')).release.dockerVersion;
+  // The GitHub-hosted monitor scans the last published upstream Docker Hub
+  // release (coderluii/holyclaude). This fork publishes v1.7.1 to the internal
+  // registry, so the monitored upstream tag stays at 1.7.0 until upstream
+  // publishes a newer release.
+  const monitoredRelease = '1.7.0';
   for (const variant of ['full', 'slim']) {
-    const tag = variant === 'full' ? release : `${release}-slim`;
+    const tag = variant === 'full' ? monitoredRelease : `${monitoredRelease}-slim`;
     assert.equal(monitorWorkflow.split(`tag: "${tag}"`).length - 1, 2);
   }
   assert.match(monitorWorkflow, /name: Checkout\n\s+uses: actions\/checkout@[a-f0-9]{40}[^\n]*\n\s+with:\n\s+fetch-depth: 0/);

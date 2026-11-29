@@ -163,26 +163,27 @@ Then close and reopen the Web Terminal tab. This keeps the Docker image the same
 
 ---
 
-### Antigravity dashboard returns 403 Forbidden
+### Antigravity dashboard returns 401 Unauthorized or 403 Forbidden
 
-**Symptom:** The dashboard at `http://localhost:8080` loads, but `/api/config`, the log stream, and the Add Account flow return `Forbidden: set a WebUI password (WEBUI_PASSWORD) to use the WebUI from another machine.`
+**Symptom:** The dashboard loads, but `/account-limits`, `/api/config`, the log stream, or the Add Account flow fail. The browser shows `401 Unauthorized: Password required`, or a `403 Forbidden` body such as `untrusted Host header` or `cross-origin request`.
 
-**Cause:** The proxy only accepts non-loopback WebUI clients when a password is set. Inside Docker, even a connection from the host arrives through the bridge gateway, so the proxy treats it as remote.
+**Cause:**
+- `401 Unauthorized: Password required` means the request carried no WebUI password, or a different one. When a password is configured, the proxy protects `/account-limits` and `/api/*` even on loopback.
+- `403 Forbidden: untrusted Host header` means the dashboard was opened by a hostname (for example `http://myhost:8080`). The proxy only accepts `localhost`, IP literals, and hosts listed in `ALLOWED_HOSTS`.
+- `403 Forbidden: cross-origin request` means the browser origin differs from the proxy's Host. This only happens behind a reverse proxy or an unusual embedding; add the origin to `CORS_ORIGINS`.
 
-**Fix:** HolyClaude generates a unique password per container and stores it at `~/.config/antigravity-proxy/webui-password` (persisted under `./data/claude`). Read it with:
-
-```bash
-docker compose exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password
-```
-
-Then enter it when the dashboard prompts. To use your own value instead, set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in the container environment and recreate:
-
-```yaml
-environment:
-  - WEBUI_PASSWORD=choose-a-strong-password
-```
-
-Keep port `8080` bound to `127.0.0.1` or put a private access layer in front of it.
+**Fix:**
+- For `401`, enter the default WebUI password `holyclaude`, or set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in Compose and recreate. The active value is stored at `~/.config/antigravity-proxy/webui-password` (persisted under `./data/claude`):
+  ```bash
+  docker compose exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password
+  ```
+- For `403 untrusted Host header`, add the hostname to `ALLOWED_HOSTS` in Compose (comma-separated for several) and recreate:
+  ```yaml
+  environment:
+    - ALLOWED_HOSTS=myhost
+  ```
+  Opening the dashboard by IP address or `localhost` avoids the allow-list.
+- Change the default password before exposing port `8080` beyond localhost or a VPN. Keep the port bound to `127.0.0.1` or put a private access layer in front of it.
 
 If Google consent succeeds but the account never appears, the OAuth popup could not reach the callback server. The shipped compose files publish `127.0.0.1:51121:51121` for this; keep both sides identical. On a headless host, use **Manual Mode** in the Add Account dialog and paste the callback URL or code back.
 
