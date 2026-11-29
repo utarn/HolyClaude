@@ -11,7 +11,7 @@
 
 services:
   holyclaude:
-    image: coderluii/holyclaude:latest
+    image: utarn/holyclaude:latest
     container_name: holyclaude
     hostname: holyclaude
     restart: unless-stopped

@@ -1,0 +1,326 @@
+name: Publish Docker image to utarn/holyclaude
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('Publish Docker image ({0})', inputs.version || github.sha)
+      || format('Publish Docker image ({0})', github.ref_name) }}
+
+# Publishes the public Docker Hub repository utarn/holyclaude.
+#
+# Image layout (matches the compose files):
+#   utarn/holyclaude:latest              full toolset, linux/amd64 + linux/arm64
+#   utarn/holyclaude:slim                core tools, linux/amd64 + linux/arm64
+#   utarn/holyclaude:<version>           full, immutable version tag
+#   utarn/holyclaude:<version>-slim      slim, immutable version tag
+#   utarn/holyclaude:sha-<commit>        full, per-commit tag
+#   utarn/holyclaude:sha-<commit>-slim   slim, per-commit tag
+#
+# Required repository secret:
+#   DOCKERHUB_TOKEN  Docker Hub access token with Read & Write permission.
+#                    The account is utarn (override with DOCKERHUB_USERNAME).
+#
+# The Docker Hub repository must exist (create it once as Public) before the
+# first push, or the token must belong to an account allowed to create it.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, X.Y.Z (optional; tags also publish :latest)"
+        required: false
+        default: ""
+        type: string
+      publish_latest:
+        description: "Also move :latest and :slim"
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: holyclaude-dockerhub-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: utarn/holyclaude
+
+jobs:
+  prepare:
+    name: resolve image tags
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tags.outputs.version }}
+      full_tags: ${{ steps.tags.outputs.full_tags }}
+      slim_tags: ${{ steps.tags.outputs.slim_tags }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute image tags
+        id: tags
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH_LATEST: ${{ inputs.publish_latest }}
+        run: |
+          set -euo pipefail
+          short="$(git rev-parse --short=12 HEAD)"
+          version=""
+          publish_latest="true"
+
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            version="${INPUT_VERSION:-}"
+            publish_latest="${INPUT_PUBLISH_LATEST:-true}"
+          elif [[ "${REF_TYPE}" == "tag" ]]; then
+            version="${REF_NAME#v}"
+          fi
+
+          version="${version#v}"
+          if [[ -n "${version}" && ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '${version}'. Use X.Y.Z with an optional leading v."
+            exit 1
+          fi
+
+          full_tags=("sha-${short}")
+          slim_tags=("sha-${short}-slim")
+
+          if [[ -n "${version}" ]]; then
+            full_tags+=("${version}" "v${version}")
+            slim_tags+=("${version}-slim" "v${version}-slim")
+          fi
+
+          if [[ "${publish_latest}" == "true" ]]; then
+            full_tags+=("latest")
+            slim_tags+=("slim")
+          fi
+
+          join_by_comma() {
+            local IFS=','
+            printf '%s' "$*"
+          }
+
+          {
+            echo "version=${version}"
+            echo "full_tags=$(join_by_comma "${full_tags[@]}")"
+            echo "slim_tags=$(join_by_comma "${slim_tags[@]}")"
+          } >> "${GITHUB_OUTPUT}"
+
+          {
+            echo "### Docker Hub publish plan"
+            echo
+            echo "- Full: \`${full_tags[*]}\`"
+            echo "- Slim: \`${slim_tags[*]}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  build:
+    name: build ${{ matrix.variant }}/${{ matrix.arch }}
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: full
+            arch: amd64
+            runner: ubuntu-24.04
+          - variant: full
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - variant: slim
+            arch: amd64
+            runner: ubuntu-24.04
+          - variant: slim
+            arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free up disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          sudo apt-get clean
+          docker system prune -af --volumes
+          df -h
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME || 'utarn' }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push single-platform image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          sbom: false
+          build-args: |
+            VARIANT=${{ matrix.variant }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version || github.sha }}
+          cache-from: type=gha,scope=holyclaude-${{ matrix.variant }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=holyclaude-${{ matrix.variant }}-${{ matrix.arch }}
+
+      - name: Export image digest
+        shell: bash
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TARGET: ${{ matrix.variant }}-${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected image digest: '${DIGEST}'"
+            exit 1
+          fi
+          mkdir -p "${RUNNER_TEMP}/digests"
+          printf '%s' "${DIGEST}" > "${RUNNER_TEMP}/digests/${TARGET}.digest"
+          echo "${TARGET} -> ${DIGEST}"
+
+      - name: Upload image digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.variant }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/${{ matrix.variant }}-${{ matrix.arch }}.digest
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish multi-arch manifests
+    needs:
+      - prepare
+      - build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Download image digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME || 'utarn' }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create multi-arch manifests
+        shell: bash
+        env:
+          IMAGE: ${{ env.IMAGE_NAME }}
+          FULL_TAGS: ${{ needs.prepare.outputs.full_tags }}
+          SLIM_TAGS: ${{ needs.prepare.outputs.slim_tags }}
+          DIGEST_DIR: ${{ runner.temp }}/digests
+        run: |
+          set -euo pipefail
+
+          publish_variant() {
+            local variant="$1"
+            local tags_csv="$2"
+            local refs=()
+            local args=()
+            local tags=()
+
+            for arch in amd64 arm64; do
+              local digest_file="${DIGEST_DIR}/${variant}-${arch}.digest"
+              if [[ ! -f "${digest_file}" ]]; then
+                echo "::error::Missing digest for ${variant}/${arch}"
+                exit 1
+              fi
+              local digest
+              digest="$(cat "${digest_file}")"
+              if [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                echo "::error::Invalid digest for ${variant}/${arch}: '${digest}'"
+                exit 1
+              fi
+              refs+=("${IMAGE}@${digest}")
+            done
+
+            IFS=',' read -r -a tags <<< "${tags_csv}"
+            for tag in "${tags[@]}"; do
+              [[ -n "${tag}" ]] || continue
+              args+=("-t" "${IMAGE}:${tag}")
+            done
+
+            echo "Publishing ${variant}: ${tags[*]}"
+            docker buildx imagetools create "${args[@]}" "${refs[@]}"
+          }
+
+          publish_variant full "${FULL_TAGS}"
+          publish_variant slim "${SLIM_TAGS}"
+
+      - name: Verify published manifests
+        shell: bash
+        env:
+          IMAGE: ${{ env.IMAGE_NAME }}
+          FULL_TAGS: ${{ needs.prepare.outputs.full_tags }}
+          SLIM_TAGS: ${{ needs.prepare.outputs.slim_tags }}
+        run: |
+          set -euo pipefail
+
+          IFS=',' read -r -a full_tag_list <<< "${FULL_TAGS}"
+          IFS=',' read -r -a slim_tag_list <<< "${SLIM_TAGS}"
+
+          check_manifest() {
+            local ref="$1"
+            local platforms
+            platforms="$(docker buildx imagetools inspect --raw "${ref}" \
+              | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"' \
+              | sort -u | tr '\n' ' ')"
+            echo "${ref}: ${platforms}"
+            if [[ "${platforms}" != *"linux/amd64"* || "${platforms}" != *"linux/arm64"* ]]; then
+              echo "::error::${ref} is missing linux/amd64 or linux/arm64"
+              exit 1
+            fi
+          }
+
+          check_manifest "${IMAGE}:${full_tag_list[0]}"
+          check_manifest "${IMAGE}:${slim_tag_list[0]}"
+
+          {
+            echo "### Published images"
+            echo
+            echo "- \`${IMAGE}:${full_tag_list[0]}\` — linux/amd64, linux/arm64"
+            echo "- \`${IMAGE}:${slim_tag_list[0]}\` — linux/amd64, linux/arm64"
+            echo
+            echo "Tags: \`${full_tag_list[*]}\`, \`${slim_tag_list[*]}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
