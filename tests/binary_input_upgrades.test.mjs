@@ -50,8 +50,6 @@ test('updates runtime Node while preserving custom builder provenance', () => {
 test('pins the verified native binary candidates and runtime contracts', () => {
   for (const expected of [
     'ARG CLAUDE_CODE_VERSION=2.1.325',
-    'ARG CLAUDE_BINARY_SHA256_AMD64=0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf',
-    'ARG CLAUDE_BINARY_SHA256_ARM64=7b6e484b1989a5a14a4b354709ccc8672518a3ec5b9ccd7981fc6254327fde67',
     'ARG GITHUB_CLI_VERSION=2.103.3',
     'ARG GITHUB_CLI_PACKAGE_SHA256_AMD64=e3bafef96328d1a67de3a968bdfe1cc2ffd58cf6aba8b5e201356897ed06bb3d',
     'ARG GITHUB_CLI_PACKAGE_SHA256_ARM64=cac3ff84b60b68e64cca69f31f303210c26320361cc3286b773655d4226b7b06',

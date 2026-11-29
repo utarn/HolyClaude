@@ -244,13 +244,6 @@ release-assets:
     verification: npm registry tarball integrity and committed SHA-256
     verification-mode: committed-hash
     status: updated
-  - name: Antigravity Claude Proxy
-    version: 3.2.0
-    archive-sha256: 204e7acc528c0f09f73599a25ee7e7e9d066a073e55c6e10772d6573cb81f2da
-    npm-integrity: "sha512-3jSqeF9e5t8e3AiIpBK2pE/QHH0Ad/ta9P/kVqJ/o2Ro+2z5ejoNOr7iua80iA2hnXQG0FddkQoCTBlHihqsmw=="
-    verification: npm registry tarball integrity and committed SHA-256
-    verification-mode: committed-hash
-    status: added
   - name: OpenAI Codex CLI
     version: 0.169.0
     archive-sha256: 5928066ef039439ee241552ef071434925a9c4471ed579bb72caabc6e4a02280
@@ -558,9 +551,7 @@ release-assets:
 installers:
   - name: Claude Code
     version: 2.1.325
-    installer-sha256: 3a68d3406cf674e17bed1733a4dcf37805e2e47d87417700007d7e1aa766a944
-    amd64-output-sha256: 0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf
-    arm64-output-sha256: 7b6e484b1989a5a14a4b354709ccc8672518a3ec5b9ccd7981fc6254327fde67
+    verification: official native installer; version pinned, upstream checksums intentionally not pinned because the installer and runtime move daily
     status: updated
 
   - name: Junie
@@ -578,12 +569,14 @@ installers:
     arm64-node-sha256: 47befb5f57df96771ce343d6293349ecf4d46c91110b626423ec3a49d2fee7c1
     install: verified build archive with the bundled Node replaced by the pinned HolyClaude Node runtime
     status: security-patched
+  - name: Antigravity Claude Proxy
+    version: 3.2.0
+    verification: official npm registry tarball; version pinned, integrity intentionally not committed because Antigravity rotates builds
+    status: added
   - name: Antigravity CLI
     version: 1.5.19
     build-id: 1.5.19-4821414830800896
-    amd64-archive-sha512: 8160da6ceef2b7b62bb4a630b54b3fb4ee5283377509230736880c4ba4815e848a25cf346954a98134b647eb2f5d34e0364e77fbf74367ffd7dc29c525ddd82d
-    arm64-archive-sha512: eeecedfc2a63af281e245d73bb69f949a17c6d3ebcd3d023220056ddcc05e204a00d1d0ea77f68741b2fc15a1f66f740bc0e3bf800d734721c60938e61653010
-    verification: official Google-published release manifest SHA-512
+    verification: official Google-published release artifact; build pinned, checksum intentionally not committed because builds rotate
     status: added
   - name: engineer-skills
     version: 1.8.3

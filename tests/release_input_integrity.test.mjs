@@ -244,9 +244,8 @@ test('release base and archive inputs are versioned and checksum-verified', () =
 
 test('native installers and their outputs are pinned without unsupported flags', () => {
   assert.match(dockerfile, /ARG CLAUDE_CODE_VERSION=2\.1\.325/);
-  assert.match(dockerfile, /CLAUDE_INSTALLER_SHA256=3a68d3406cf674e17bed1733a4dcf37805e2e47d87417700007d7e1aa766a944/);
-  assert.match(dockerfile, /CLAUDE_BINARY_SHA256_AMD64=0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf/);
-  assert.match(dockerfile, /CLAUDE_BINARY_SHA256_ARM64=7b6e484b1989a5a14a4b354709ccc8672518a3ec5b9ccd7981fc6254327fde67/);
+  assert.doesNotMatch(dockerfile, /CLAUDE_INSTALLER_SHA256/);
+  assert.doesNotMatch(dockerfile, /CLAUDE_BINARY_SHA256/);
   assert.match(dockerfile, /bash \/tmp\/claude-install\.sh "\$CLAUDE_CODE_VERSION"/);
   assert.match(dockerfile, /\/home\/claude\/\.local\/bin\/claude --version/);
 
@@ -327,8 +326,6 @@ test('immutable input inventory binds the release-critical inputs', () => {
     '6757ed0ef067cf7d8e1bf20fa0dd64b97e61889d',
     '391c7a29fd4a2136e5eb09b9f34fc9ec1e680da9e7b850a8cd1148d94c61e5b7',
     'b792c2d1c7fc770910522ca1ffc29eee02ee38de4fa3a01e7832eb705879c6c6',
-    '0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf',
-    '7b6e484b1989a5a14a4b354709ccc8672518a3ec5b9ccd7981fc6254327fde67',
     'd47d7f882972c7d674dbbba998ffa4116e68379616ffac7695d0671e9a722c5f',
     'cf058001da21724a469b714a29cf4aab9cbe860d218a0d6c1b5b661efad7784c',
     'c0538a65abaaafce561513dfbe80e38961fe866933aedd6c5b06232e7583c477',

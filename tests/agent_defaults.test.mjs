@@ -138,12 +138,10 @@ test('claude wrapper forces bypass, strips SDK modes, and preserves plan and opt
   }
 });
 
-test('ships Antigravity CLI as a pinned, checksum-verified full-image install', () => {
+test('ships Antigravity CLI as a pinned full-image install', () => {
   assert.match(dockerfile, /ARG ANTIGRAVITY_CLI_VERSION=1\.5\.19/);
   assert.match(dockerfile, /ARG ANTIGRAVITY_CLI_BUILD=1\.5\.19-4821414830800896/);
-  assert.match(dockerfile, /ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_AMD64=8160da6c/);
-  assert.match(dockerfile, /ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_ARM64=eeecedfc/);
-  assert.match(dockerfile, /sha512sum -c -/);
+  assert.doesNotMatch(dockerfile, /ANTIGRAVITY_CLI_ARCHIVE_SHA512/);
   assert.match(dockerfile, /install -m 0755 \/tmp\/antigravity-cli-extract\/antigravity \/home\/claude\/\.local\/bin\/agy/);
   assert.match(dockerfile.slice(dockerfile.indexOf('# ---------- Antigravity CLI')), /RUN if \[ "\$VARIANT" = "full" \]; then \\/);
   assert.match(immutable, /name: Antigravity CLI\r?\n    version: 1\.5\.19/);
@@ -234,10 +232,9 @@ test('ships the Antigravity Claude proxy as a pinned, auto-started service', () 
   const podmanCompose = readFileSync('docker-compose.podman-rootless.yaml', 'utf8');
 
   assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_VERSION=3\.2\.0/);
-  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_ARCHIVE_SHA256=204e7acc528c0f09f73599a25ee7e7e9d066a073e55c6e10772d6573cb81f2da/);
-  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_NPM_INTEGRITY=sha512-3jSqeF9e5t8e3AiIpBK2pE/);
+  assert.doesNotMatch(dockerfile, /ANTIGRAVITY_PROXY_ARCHIVE_SHA256/);
+  assert.doesNotMatch(dockerfile, /ANTIGRAVITY_PROXY_NPM_INTEGRITY/);
   assert.match(dockerfile, /antigravity-claude-proxy-\$\{ANTIGRAVITY_PROXY_VERSION\}\.tgz/);
-  assert.match(dockerfile, /echo "\$ANTIGRAVITY_PROXY_ARCHIVE_SHA256  \$ANTIGRAVITY_PROXY_TARBALL" \| sha256sum -c -/);
   assert.match(dockerfile, /npm i -g --allow-scripts=better-sqlite3 "\$ANTIGRAVITY_PROXY_TARBALL"/);
   assert.match(dockerfile, /antigravity-claude-proxy\/src\/index\.js/);
   assert.match(dockerfile, /COPY s6-overlay\/s6-rc\.d\/antigravity-proxy\/run/);
