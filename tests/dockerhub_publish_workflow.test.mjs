@@ -38,3 +38,17 @@ test('build and publish jobs isolate Docker credentials per job', () => {
     2,
   );
 });
+
+test('the build job uses the fast overlay recipe with pinned per-variant bases', () => {
+  assert.match(buildJob, /file: \.\/Dockerfile\.fast/);
+  assert.match(
+    buildJob,
+    /base_image: coderluii\/holyclaude:1\.7\.0@sha256:f2af1afe95acd474231aa37cba2ee7efed8268ce6ca0e76544a0557cf114ff1b/,
+  );
+  assert.match(
+    buildJob,
+    /base_image: coderluii\/holyclaude:1\.7\.0-slim@sha256:43c92641206937a52ec5189abcf19d9869a5cf2af355ebff799997c4a03c07f4/,
+  );
+  assert.match(buildJob, /BASE_IMAGE=\$\{\{ matrix\.base_image \}\}/);
+  assert.doesNotMatch(buildJob, /^\s+file: \.\/Dockerfile\s*$/m);
+});

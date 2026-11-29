@@ -15,7 +15,9 @@ run-name: >-
 #   utarn/holyclaude:sha-<commit>        full, per-commit tag
 #   utarn/holyclaude:sha-<commit>-slim   slim, per-commit tag
 #
-# Builds run natively on the self-hosted linux/amd64 runner.
+# Builds run natively on the self-hosted linux/amd64 runner, using
+# Dockerfile.fast on top of the pinned upstream release image so only this
+# fork's delta is built.
 #
 # Required repository secret:
 #   DOCKERHUB_TOKEN  Docker Hub access token with Read & Write permission.
@@ -142,8 +144,10 @@ jobs:
         include:
           - variant: full
             arch: amd64
+            base_image: coderluii/holyclaude:1.7.0@sha256:f2af1afe95acd474231aa37cba2ee7efed8268ce6ca0e76544a0557cf114ff1b
           - variant: slim
             arch: amd64
+            base_image: coderluii/holyclaude:1.7.0-slim@sha256:43c92641206937a52ec5189abcf19d9869a5cf2af355ebff799997c4a03c07f4
 
     steps:
       - name: Checkout
@@ -173,12 +177,14 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          file: ./Dockerfile.fast
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           provenance: false
           sbom: false
           build-args: |
             VARIANT=${{ matrix.variant }}
+            BASE_IMAGE=${{ matrix.base_image }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
