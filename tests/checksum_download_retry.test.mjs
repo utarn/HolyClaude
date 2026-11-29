@@ -98,6 +98,7 @@ test('all checksum-bound direct-file downloads use the bounded retry policy and 
     `${productionCurlPrefix} /tmp/cursor-agent.tar.gz`,
     `${productionCurlPrefix} "/tmp/\${JUNIE_ARCHIVE}"`,
     `${productionCurlPrefix} "/tmp/\${AGY_ARCHIVE}"`,
+    `${productionCurlPrefix} "$ANTIGRAVITY_PROXY_TARBALL"`,
     `${productionCurlPrefix} "$archive"`,
   ];
   for (const expected of dockerfileTemplates) {
@@ -106,9 +107,9 @@ test('all checksum-bound direct-file downloads use the bounded retry policy and 
   assert.equal(dockerfile.split(`${productionCurlPrefix} "$archive"`).length - 1, 3);
   const dockerfileTemplateCount = dockerfile.split(productionCurlPrefix).length - 1;
   const ffmpegTemplateCount = ffmpegBuilder.split(productionCurlPrefix).length - 1;
-  assert.equal(dockerfileTemplateCount, 14);
+  assert.equal(dockerfileTemplateCount, 15);
   assert.equal(ffmpegTemplateCount, 1);
-  assert.equal(dockerfileTemplateCount + ffmpegTemplateCount, 15);
+  assert.equal(dockerfileTemplateCount + ffmpegTemplateCount, 16);
 
   const replaceNodeDownloads = (dockerfile.match(/^\s+replace_node_module \S+/gm) ?? []).length;
   const replaceScopedDownloads = (dockerfile.match(/^\s+replace_scoped_node_module \S+/gm) ?? []).length;
@@ -118,9 +119,9 @@ test('all checksum-bound direct-file downloads use the bounded retry policy and 
   assert.equal(replaceScopedDownloads, 1);
   assert.equal(replaceNestedDownloads, 4);
   assert.equal(ffmpegDownloads, 4);
-  const logicalDownloads = (s6CurlCount * 2) + fzfCurlCount + 7
+  const logicalDownloads = (s6CurlCount * 2) + fzfCurlCount + 8
     + replaceNodeDownloads + replaceScopedDownloads + replaceNestedDownloads + ffmpegDownloads;
-  assert.equal(logicalDownloads, 25);
+  assert.equal(logicalDownloads, 26);
 
   const checksumDownloadSources = `${dockerfile}\n${ffmpegBuilder}`;
   assert.doesNotMatch(checksumDownloadSources, /--retry-delay/);
