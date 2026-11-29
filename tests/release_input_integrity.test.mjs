@@ -206,26 +206,26 @@ test('release base and archive inputs are versioned and checksum-verified', () =
   assert.match(dockerfile, /test "\$\(grep -F "  \$\{FZF_ASSET\}" \/tmp\/fzf-checksums\.txt \| cut -d' ' -f1\)" = "\$FZF_ARCHIVE_SHA256"/);
   assert.match(dockerfile, /echo "\$FZF_ARCHIVE_SHA256  \/tmp\/\$\{FZF_ASSET\}" \| sha256sum -c -/);
   assert.doesNotMatch(dockerfile, /tmux fzf bat bubblewrap/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.79-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.79-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_AMD64=8f1f898bd42225ffb0dd2ca0234505ab9e9a2fc1493f996a091afe32218d8996/);
-  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_ARM64=ef74b82730d487ef3b3232e6e5c20793ddc7174e3e9d240b58032584c2749adf/);
-  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_AMD64=22f8b358b96ee1afca2cefa496b303f29381cea846a3791b23128dee154e3b6b/);
-  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_ARM64=853af7690a8ea35a73911c7bf816fe032888099ebb3d6c9ba98e2b94668fa44f/);
-  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_AMD64=5a8e3b720c9b6867e9747e697556ba4d58eac21d7755a1fd335b2517ce901d00/);
-  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_ARM64=0bed7fc607e3fdd94963916502f91324eac161566b4379621e04df27d204ae1a/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.114-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.114-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_AMD64=0a8cda4db34125e8cd0cb710c3379538bb94f06eb5cc440d921860bcdc2273e7/);
+  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_ARM64=8f0d7ee17b7f21cc6a95d90a98fdc1a597728d354546eaaa5fc4d7b3c97f5dbc/);
+  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_AMD64=fe9713b01e8336384848ca9ff4c073d9a36113c71ebf6e1f1e54e8d294b675ae/);
+  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_ARM64=a8e87bd1c04b739f1ae9a17eda1b8a0f1c67a793b020bb742d33b474cb37f501/);
+  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_AMD64=95cf0fa4de92426ea4d6aa2b84f84696ef989b853129242c966bab4f3b2264ad/);
+  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_ARM64=f7cd61ac0a94aec31083cb9085bca827fbe57988649aa094801c6531577c55d1/);
   assert.match(dockerfile, /apt-get download[\s\S]+chromium-common[\s\S]+chromium-sandbox/);
   assert.match(dockerfile, /\| sha256sum -c -/);
   assert.match(dockerfile, /dpkg-query -W -f='\$\{Version\}' chromium/);
   assert.doesNotMatch(dockerfile, /playwright install/);
-  assert.match(immutableInputs, /Debian Chromium package trio[\s\S]+version: 156\.0\.8078[\s\S]+amd64-version: 156\.0\.8078\.79-1~deb12u1[\s\S]+arm64-version: 156\.0\.8078\.79-1~deb12u1/);
+  assert.match(immutableInputs, /Debian Chromium package trio[\s\S]+version: 156\.0\.8078[\s\S]+amd64-version: 156\.0\.8078\.114-1~deb12u1[\s\S]+arm64-version: 156\.0\.8078\.114-1~deb12u1/);
   const chromiumImmutableBindings = {
-    'amd64-chromium-package-sha256': '8f1f898bd42225ffb0dd2ca0234505ab9e9a2fc1493f996a091afe32218d8996',
-    'arm64-chromium-package-sha256': 'ef74b82730d487ef3b3232e6e5c20793ddc7174e3e9d240b58032584c2749adf',
-    'amd64-chromium-common-package-sha256': '22f8b358b96ee1afca2cefa496b303f29381cea846a3791b23128dee154e3b6b',
-    'arm64-chromium-common-package-sha256': '853af7690a8ea35a73911c7bf816fe032888099ebb3d6c9ba98e2b94668fa44f',
-    'amd64-chromium-sandbox-package-sha256': '5a8e3b720c9b6867e9747e697556ba4d58eac21d7755a1fd335b2517ce901d00',
-    'arm64-chromium-sandbox-package-sha256': '0bed7fc607e3fdd94963916502f91324eac161566b4379621e04df27d204ae1a',
+    'amd64-chromium-package-sha256': '0a8cda4db34125e8cd0cb710c3379538bb94f06eb5cc440d921860bcdc2273e7',
+    'arm64-chromium-package-sha256': '8f0d7ee17b7f21cc6a95d90a98fdc1a597728d354546eaaa5fc4d7b3c97f5dbc',
+    'amd64-chromium-common-package-sha256': 'fe9713b01e8336384848ca9ff4c073d9a36113c71ebf6e1f1e54e8d294b675ae',
+    'arm64-chromium-common-package-sha256': 'a8e87bd1c04b739f1ae9a17eda1b8a0f1c67a793b020bb742d33b474cb37f501',
+    'amd64-chromium-sandbox-package-sha256': '95cf0fa4de92426ea4d6aa2b84f84696ef989b853129242c966bab4f3b2264ad',
+    'arm64-chromium-sandbox-package-sha256': 'f7cd61ac0a94aec31083cb9085bca827fbe57988649aa094801c6531577c55d1',
   };
   for (const [field, sha256] of Object.entries(chromiumImmutableBindings)) {
     assert.match(immutableInputs, new RegExp(`^    ${field}: ${sha256}$`, 'm'));

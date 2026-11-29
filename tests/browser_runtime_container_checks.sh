@@ -289,8 +289,8 @@ assert_runtime_identity() {
   test -x /usr/bin/chromium
   test -x /usr/lib/chromium/chromium
   case "$(uname -m)" in
-    x86_64) chromium_debian_version="156.0.8078.79-1~deb12u1" ;;
-    aarch64) chromium_debian_version="156.0.8078.79-1~deb12u1" ;;
+    x86_64) chromium_debian_version="156.0.8078.114-1~deb12u1" ;;
+    aarch64) chromium_debian_version="156.0.8078.114-1~deb12u1" ;;
     *) fail "unsupported Chromium architecture: $(uname -m)" ;;
   esac
   require_eq "Chromium Debian package version" "$(dpkg-query -W -f='${Version}' chromium)" "$chromium_debian_version"

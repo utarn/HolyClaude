@@ -176,8 +176,8 @@
       "name": "Debian Chromium",
       "version": "156.0.8078",
       "versionByArch": {
-        "amd64": "156.0.8078.79-1~deb12u1",
-        "arm64": "156.0.8078.79-1~deb12u1"
+        "amd64": "156.0.8078.114-1~deb12u1",
+        "arm64": "156.0.8078.114-1~deb12u1"
       },
       "executable": "/usr/bin/chromium"
     },

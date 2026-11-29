@@ -110,7 +110,7 @@ test('updates the optional Docker CLI and Compose plugin from signed repository 
 });
 
 test('uses the current signed Chromium 156 Bookworm security binaries', () => {
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.79-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.79-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.114-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.114-1~deb12u1/);
   assert.doesNotMatch(dockerfile, /153\.0\.8010\.52-1~deb12u1/);
 });

@@ -33,7 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - Updated Node to 26.13.0, Claude Code to 2.1.318, Gemini CLI to 0.67.0, Codex to 0.166.0, OpenCode to 1.19.5 and Junie to 4011.1 from official upstream releases.
-- Updated Python to 3.14.10 and Debian Chromium to 156.0.8078.79 on AMD64 and ARM64.
+- Updated Python to 3.14.10 and Debian Chromium to 156.0.8078.114 on AMD64 and ARM64.
 - Aligned Node and Python Playwright at 1.64.1 and refreshed compatible developer, notification and document tools. Existing CloudCLI features and retained third-party patches remain unchanged.
 
 ### Security
