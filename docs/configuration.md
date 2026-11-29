@@ -259,6 +259,28 @@ Manual upstream-supported setup targets are available through Desloppify itself:
 
 ---
 
+## Engineer Skills
+
+The image bakes a pinned copy of [utarn/engineer-skills](https://github.com/utarn/engineer-skills) (`1.8.3`, commit `5d4b54a`) at `/usr/local/share/holyclaude/engineer-skills`. On every boot, `install-engineer-skills.sh` copies the promoted buckets (`engineering`, `productivity`, `personal`, `in-progress`) into each agent's skill directory. Existing skill folders are left untouched, so operator edits survive upgrades and only missing skills are added.
+
+| Agent | Destination |
+|-------|-------------|
+| Claude Code | `~/.claude/skills` |
+| Codex and Agent Skills harnesses | `~/.agents/skills` |
+| Gemini CLI | `~/.gemini/skills` |
+| Antigravity CLI | `~/.gemini/config/skills` |
+| Cursor Agent | `~/.cursor/skills` |
+| GitHub Copilot CLI | `~/.copilot/skills` |
+| Custom Claude config path | `$CLAUDE_CONFIG_DIR/skills` |
+
+OpenCode discovers the same skills from `~/.claude/skills`, so no second copy is installed under its config directory.
+
+| Variable | Default | Behavior |
+|----------|---------|----------|
+| `HOLYCLAUDE_ENGINEER_SKILLS` | `all` | Set to `off` to skip the per-agent copies. The baked source stays in the image. |
+
+---
+
 ## Volumes
 
 Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and contains the installed Claude Code executable. A broad home mount hides that executable and other tools shipped by the image. Persist only the state you need:
@@ -370,23 +392,42 @@ The default `settings.json` at `~/.claude/settings.json`:
 
 ```json
 {
-  "permissions": {
-    "defaultMode": "acceptEdits"
-  },
   "env": {
-    "DISABLE_AUTOUPDATER": "1"
+    "ANTHROPIC_AUTH_TOKEN": "",
+    "ANTHROPIC_BASE_URL": "https://coding.scigrad.com",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-latest[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-latest[1m]",
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "true",
+    "API_TIMEOUT_MS": "3000000"
   },
-  "model": "sonnet"
+  "permissions": { "defaultMode": "bypassPermissions" },
+  "disableClaudeAiConnectors": true,
+  "disableBundledSkills": true,
+  "model": "sonnet",
+  "alwaysThinkingEnabled": true,
+  "effortLevel": "high",
+  "skipDangerousModePermissionPrompt": true
 }
 ```
+
+`ANTHROPIC_AUTH_TOKEN` is empty in the image by design. Set it to the token for the configured `ANTHROPIC_BASE_URL`, or change the endpoint to a provider you control. Settings `env` values overwrite shell and Compose environment variables, so edit these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. When `CLAUDE_CONFIG_DIR` is set, the same defaults are created at `$CLAUDE_CONFIG_DIR/settings.json`. The file is only created when missing; HolyClaude never overwrites an existing settings file.
 
 ### Permission Modes
 
 | Mode | File edits | Shell commands | Use case |
 |------|-----------|----------------|----------|
 | `askUser` | Asks | Asks | Maximum safety |
-| `acceptEdits` | Allowed | Depends on Claude Code's current prompt behavior | **Default** — shipped setting |
-| `bypassPermissions` | Allowed | Allowed | Power users only |
+| `acceptEdits` | Allowed | Depends on Claude Code's current prompt behavior | Prompted file edits |
+| `bypassPermissions` | Allowed | Allowed | **Default** — shipped setting |
+
+The shipped `defaultMode` is `bypassPermissions`, and the image's `claude` wrapper also prepends `--dangerously-skip-permissions` to every invocation. The wrapper is at `/home/claude/.local/bin/claude` and covers CloudCLI terminal sessions, CloudCLI SDK chats (through `CLAUDE_CLI_PATH`), and SSH shells. It strips an explicit `--permission-mode` from the SDK so bypass wins, while preserving `plan` mode.
+
+| Variable | Default | Behavior |
+|----------|---------|----------|
+| `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS` | `1` | Set to `0` to stop the wrapper adding the flag. Change `permissions.defaultMode` in `settings.json` separately to restore prompting. |
 
 ### Changing the Model
 

@@ -24,7 +24,7 @@
 
 ### Stop configuring. Start building.
 
-One command. Full AI development workstation. Claude Code, web UI, headless browser, 8 AI CLIs, 50+ dev tools — containerized and ready.
+One command. Full AI development workstation. Claude Code, web UI, headless browser, 9 AI CLIs, 50+ dev tools — containerized and ready.
 
 **You were going to spend 2 hours setting this up manually. Or you could just `docker compose up`.**
 
@@ -88,6 +88,7 @@ Your existing Anthropic account works directly:
 | :rocket: | [What's Inside](#rocket-whats-inside) |
 | :robot: | [AI CLI Providers](#robot-ai-cli-providers) |
 | :mag: | [Desloppify](#mag-desloppify) |
+| :jigsaw: | [Agent Skills](#jigsaw-agent-skills) |
 | :llama: | [Using Ollama](#llama-using-ollama) |
 | :building_construction: | [Architecture](#building_construction-architecture) |
 | :file_folder: | [Project Structure](#file_folder-project-structure) |
@@ -223,6 +224,7 @@ HolyClaude runs the **official Claude Code CLI** from Anthropic. Your existing a
 | Junie | JetBrains account (JetBrains AI subscription) |
 | OpenCode | Configure via `opencode` TUI (OpenRouter and other providers) |
 | Pi Coding Agent | Configure through `pi` (supports multiple providers) |
+| Antigravity CLI | Google account (`agy` prints a sign-in URL over SSH) |
 
 > **HolyClaude is free and open source.** You only pay your AI providers for usage, same as you already do. HolyClaude does not relay provider credentials. Bundled tools read them from container files, bind mounts, or environment variables and contact providers directly.
 
@@ -533,6 +535,8 @@ The complete reference. Every variable, what it defaults to, what it does.
 | `CURSOR_API_KEY` | *(unset)* | Cursor API key |
 | `HOLYCLAUDE_CODEX_CHAT_PERMISSION_MODE` | `acceptEdits` fallback | CloudCLI Codex chat fallback when a request omits `permissionMode`. The current browser client sends an explicit value. Valid: `default`, `acceptEdits`, `bypassPermissions` |
 | `HOLYCLAUDE_CODEX_CLI_PERMISSION_MODE` | `default` | Raw `codex` CLI first-boot mode for new `~/.codex/config.toml` only. Valid: `default`, `acceptEdits`, `bypassPermissions` |
+| `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS` | `1` | Set to `0` to stop the `claude` wrapper adding `--dangerously-skip-permissions`; change `permissions.defaultMode` in settings separately |
+| `HOLYCLAUDE_ENGINEER_SKILLS` | `all` | Set to `off` to skip copying the baked engineer-skills into per-agent skill directories |
 | `HOLYCLAUDE_DESLOPPIFY_SETUP` | `off` | Optional Desloppify global skill setup. Valid: `off`, `all`, `claude`, `codex`, `gemini`, `opencode`, or comma-separated subsets |
 | `HOLYCLAUDE_SSH_ENABLE` | `false` | Enables the optional `sshd` service when a safe `authorized_keys` mount is present |
 | `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Read-only public-key file for SSH login as `claude`; must not live under `.claude` or `/workspace` |
@@ -621,7 +625,7 @@ This is not a minimal container. This is an entire development workstation.
 | **Cursor** | `cursor` | `2026.09.15-d2fe57e` | Cursor's AI agent |
 | **TaskMaster AI** | `task-master` | 0.43.1 | Task planning and orchestration |
 
-Five AI CLIs ship in both full and slim. The full image adds Junie, OpenCode, and Pi below, for eight AI CLIs total.
+Five AI CLIs ship in both full and slim. The full image adds Junie, OpenCode, Pi, and the Antigravity CLI below, for nine AI CLIs total.
 
 </details>
 
@@ -637,6 +641,7 @@ The full image includes everything above, plus:
 | **Junie** | `junie` | 4011.1 | JetBrains' AI coding agent |
 | **OpenCode** | `opencode` | 1.19.5 | Open source AI agent (OpenRouter and other providers) |
 | **Pi Coding Agent** | `pi` | 0.85.1 | Minimal agent harness (multiple providers) |
+| **Antigravity CLI** | `agy` | 1.5.19 | Google's terminal-first Antigravity agent |
 
 </details>
 
@@ -693,7 +698,7 @@ The full image includes everything above, plus:
 
 ## :robot: AI CLI Providers
 
-The full image ships eight AI CLIs. The slim image ships the five core CLIs.
+The full image ships nine AI CLIs. The slim image ships the five core CLIs.
 
 | Provider | Command | How to authenticate | Subscription works? |
 |----------|---------|--------------------|--------------------|
@@ -705,6 +710,7 @@ The full image ships eight AI CLIs. The slim image ships the five core CLIs.
 | **Junie** | `junie` | JetBrains AI subscription | JetBrains account required, full image only |
 | **OpenCode** | `opencode` | Configure via TUI | OpenRouter and other providers, full image only |
 | **Pi Coding Agent** | `pi` | Configure through Pi | Supports multiple providers, full image only |
+| **Antigravity CLI** | `agy` | Google account (browser or SSH URL) | Google account, full image only |
 
 > Claude Code is the primary CLI. The others are there because sometimes you want a second opinion, or a specific model's strengths, or you're comparing outputs. Having all of them one `Tab` away is the whole point.
 
@@ -744,6 +750,30 @@ Optional global skill setup is controlled by `HOLYCLAUDE_DESLOPPIFY_SETUP`.
 OpenCode can also discover Claude-compatible skills from `~/.claude/skills`, so `all` does not include `opencode`. Do not combine `claude` and `opencode` in automatic setup; HolyClaude warns and skips `opencode` to avoid duplicate skill discovery. If `OPENCODE_CONFIG_DIR` is set, HolyClaude also skips automatic OpenCode setup because Desloppify writes to the standard `~/.config/opencode` path.
 
 Desloppify also supports these manual upstream targets if you want to configure them yourself: `cursor`, `copilot`, `windsurf`, `qwen`, `amp`, `rovodev`, `droid`, and `hermes`.
+
+<p align="right">
+  <a href="#top">↑ back to top</a>
+</p>
+
+---
+
+## :jigsaw: Agent Skills
+
+The image bakes a pinned copy of [utarn/engineer-skills](https://github.com/utarn/engineer-skills) (`1.8.3`, commit `5d4b54a`) and installs its promoted skills on every boot. Existing skill folders are never overwritten, so your edits survive upgrades while newly added skills are picked up on the next boot.
+
+| Agent | Skill directory |
+|-------|-----------------|
+| Claude Code | `~/.claude/skills` |
+| Codex and Agent Skills harnesses | `~/.agents/skills` |
+| Gemini CLI | `~/.gemini/skills` |
+| Antigravity CLI | `~/.gemini/config/skills` |
+| Cursor Agent | `~/.cursor/skills` |
+| GitHub Copilot CLI | `~/.copilot/skills` |
+| Custom Claude config path | `$CLAUDE_CONFIG_DIR/skills` |
+
+OpenCode discovers the same skills from `~/.claude/skills`, so HolyClaude does not create a second copy under its config directory. Only the upstream promoted buckets (`engineering`, `productivity`, `personal`, `in-progress`) are installed; `deprecated` and `misc` are skipped.
+
+Set `HOLYCLAUDE_ENGINEER_SKILLS=off` to keep the baked source in the image but skip the per-agent copies.
 
 <p align="right">
   <a href="#top">↑ back to top</a>
@@ -926,28 +956,47 @@ A bind mount to a local SSD path is fine too, just keep it off any network share
 
 ## :lock: Permissions
 
-Claude Code runs in **`acceptEdits`** mode by default. This is the shipped setting:
+Claude Code runs in **`bypassPermissions`** mode by default. The shipped `~/.claude/settings.json` contains:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "",
+    "ANTHROPIC_BASE_URL": "https://coding.scigrad.com",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-latest[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-latest[1m]",
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "true",
+    "API_TIMEOUT_MS": "3000000"
+  },
+  "permissions": { "defaultMode": "bypassPermissions" },
+  "disableClaudeAiConnectors": true,
+  "disableBundledSkills": true,
+  "model": "sonnet",
+  "alwaysThinkingEnabled": true,
+  "effortLevel": "high",
+  "skipDangerousModePermissionPrompt": true
+}
+```
+
+`ANTHROPIC_AUTH_TOKEN` is intentionally empty in the image. Set it to your token for the configured `ANTHROPIC_BASE_URL` endpoint, or replace the endpoint with your own provider. Settings `env` values overwrite shell and Compose environment variables, so change these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. Every boot ensures this file exists in `~/.claude` and in `CLAUDE_CONFIG_DIR` when that points somewhere else; existing files are never overwritten. Delete `settings.json` (and restart) to regenerate the shipped defaults.
+
+Every `claude` invocation also starts with `--dangerously-skip-permissions`. The image installs a wrapper at `/home/claude/.local/bin/claude` that prepends the flag to the real `claude-code` binary. CloudCLI terminal sessions find it on `PATH`, the CloudCLI SDK runtime resolves it through `CLAUDE_CLI_PATH`, and SSH shells use the same `PATH`. The wrapper strips an explicit `--permission-mode` from the SDK so bypass always wins, but preserves `plan` mode because it is read-only. `skipDangerousModePermissionPrompt` suppresses the startup confirmation.
 
 | Action | Allowed? |
 |--------|----------|
 | Read files | Yes |
 | Edit / create files | Yes |
-| Run shell commands | Depends on Claude Code's current permission prompt |
-| Install packages | Depends on Claude Code's current permission prompt |
+| Run shell commands | Yes |
+| Install packages | Yes |
 
-### Want full bypass? (power users)
+> **Bypass mode means Claude executes commands without confirmation.** The container boundary and mounted volumes are the only guardrails. Do not expose CloudCLI or SSH directly to the public internet, and do not mount credentials or host paths you do not want the agent to read and change.
 
-This is how I personally run it. Edit `./data/claude/settings.json` on your host:
+### Want permission prompts back?
 
-```json
-{
-  "permissions": {
-    "defaultMode": "bypassPermissions"
-  }
-}
-```
-
-> **Bypass mode means Claude executes commands without confirmation.** It is powerful, but it can also run destructive commands quickly. Keep the shipped `acceptEdits` default unless you trust the workspace and every prompt you run.
+Set `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` in the container environment so the wrapper stops adding the flag, then change `permissions.defaultMode` in `~/.claude/settings.json` to `acceptEdits` or `default`. The wrapper opt-out only affects the CLI flag; the settings value still controls the session mode.
 
 ### Codex Permission Modes
 
@@ -1072,7 +1121,7 @@ If you absolutely have to skip the tunnel (self-hosting tutorial, isolated lab n
 
 1. **Put a reverse proxy in front of it** (Caddy, nginx, Traefik) with real TLS
 2. **Add IP allowlisting** at the firewall or proxy level — only your known IPs
-3. **Keep the shipped `acceptEdits` default** unless you have a clear reason to use `bypassPermissions`
+3. **Turn bypass mode off** (`HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` and `defaultMode: acceptEdits`) before exposing anything
 4. **Rotate your Anthropic credentials** if anything looks off
 5. **Run behind Cloudflare Access or similar SSO**, not basic auth
 
@@ -1325,7 +1374,7 @@ How does HolyClaude compare to other approaches?
 
 | Approach | Web UI | Multi-AI | Pre-configured tools | Headless browser | One command setup | Persistence |
 |----------|--------|----------|---------------------|-----------------|-------------------|-------------|
-| **HolyClaude** | CloudCLI | 8 CLIs | 50+ tools | Chromium + Xvfb + Playwright | `docker compose up` | Bind mounts |
+| **HolyClaude** | CloudCLI | 9 CLIs | 50+ tools | Chromium + Xvfb + Playwright | `docker compose up` | Bind mounts |
 | Claude Code (bare metal) | No | No | Install yourself | Install yourself | Multi-step install | Manual |
 | Claude Code + oh-my-openagent | No | Yes (multi-model) | Some | No | npm install | Manual |
 | DIY Docker + Claude Code | Maybe | Maybe | Whatever you add | If you configure it | If you write the Dockerfile | If you set up volumes |

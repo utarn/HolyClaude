@@ -97,6 +97,7 @@ test('all checksum-bound direct-file downloads use the bounded retry policy and 
     `${productionCurlPrefix} "/tmp/setuptools-\${SETUPTOOLS_VERSION}-py3-none-any.whl"`,
     `${productionCurlPrefix} /tmp/cursor-agent.tar.gz`,
     `${productionCurlPrefix} "/tmp/\${JUNIE_ARCHIVE}"`,
+    `${productionCurlPrefix} "/tmp/\${AGY_ARCHIVE}"`,
     `${productionCurlPrefix} "$archive"`,
   ];
   for (const expected of dockerfileTemplates) {
@@ -105,9 +106,9 @@ test('all checksum-bound direct-file downloads use the bounded retry policy and 
   assert.equal(dockerfile.split(`${productionCurlPrefix} "$archive"`).length - 1, 3);
   const dockerfileTemplateCount = dockerfile.split(productionCurlPrefix).length - 1;
   const ffmpegTemplateCount = ffmpegBuilder.split(productionCurlPrefix).length - 1;
-  assert.equal(dockerfileTemplateCount, 13);
+  assert.equal(dockerfileTemplateCount, 14);
   assert.equal(ffmpegTemplateCount, 1);
-  assert.equal(dockerfileTemplateCount + ffmpegTemplateCount, 14);
+  assert.equal(dockerfileTemplateCount + ffmpegTemplateCount, 15);
 
   const replaceNodeDownloads = (dockerfile.match(/^\s+replace_node_module \S+/gm) ?? []).length;
   const replaceScopedDownloads = (dockerfile.match(/^\s+replace_scoped_node_module \S+/gm) ?? []).length;

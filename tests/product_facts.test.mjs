@@ -105,10 +105,10 @@ test('rejects duplicate variants, ports, and feature IDs', () => {
   expectInvalid(duplicateFeature, /duplicate feature id/);
 });
 
-test('requires exactly five common CLIs and three full-only CLIs', () => {
+test('requires exactly five common CLIs and four full-only CLIs', () => {
   const value = clone();
   value.aiClis[0].variants = ['full'];
-  expectInvalid(value, /expected 5 common CLIs and 3 full-only CLIs/);
+  expectInvalid(value, /expected 5 common CLIs and 4 full-only CLIs/);
 });
 
 test('rejects incorrect CLI variant membership', () => {

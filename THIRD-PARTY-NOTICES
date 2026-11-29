@@ -10,6 +10,12 @@ licensed under MIT (see LICENSE).
 - ShellCheck: GPL-3.0-or-later, https://github.com/koalaman/shellcheck
 - yq 4.54.1: MIT, https://github.com/mikefarah/yq
 - Atuin 18.24.5: MIT, https://github.com/atuinsh/atuin
+- Antigravity CLI 1.5.19: proprietary Google software, subject to the Google
+  Terms of Service, https://antigravity.google/product/antigravity-cli
+- engineer-skills 1.8.3: MIT, Copyright Utharn Buranasaksee,
+  https://github.com/utarn/engineer-skills (pinned copy under
+  /usr/local/share/holyclaude/engineer-skills; per-agent copies are installed
+  at container start)
 - pytest and flake8: MIT; package metadata is included with each Python distribution.
 - pytest-asyncio: Apache-2.0; package metadata is included with the Python distribution.
 - aiomqtt: BSD-3-Clause, https://github.com/empicano/aiomqtt.

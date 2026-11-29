@@ -429,6 +429,18 @@ if [ ! -f "$SENTINEL" ]; then
     fi
 fi
 
+# ---------- Agent defaults (every boot) ----------
+# A mounted .claude directory may already carry the first-boot sentinel while
+# missing settings.json, and CLAUDE_CONFIG_DIR may point somewhere custom.
+# These scripts only fill gaps; they never overwrite operator files.
+if ! /usr/local/bin/ensure-claude-defaults.sh; then
+    echo "[entrypoint] WARNING: ensure-claude-defaults.sh failed - continuing anyway"
+fi
+
+if ! /usr/local/bin/install-engineer-skills.sh; then
+    echo "[entrypoint] WARNING: install-engineer-skills.sh failed - continuing anyway"
+fi
+
 # ---------- Optional Desloppify global skill setup ----------
 desloppify_add_target() {
     case " $DESLOPPIFY_TARGETS " in

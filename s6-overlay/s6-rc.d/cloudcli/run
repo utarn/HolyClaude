@@ -4,6 +4,9 @@ cd /workspace || exit 1
 export HOME=/home/claude
 export WORKSPACES_ROOT=/workspace
 export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--no-deprecation"
+# Point the Claude SDK at HolyClaude's bypass wrapper. The wrapper also owns
+# PATH lookups for terminal sessions, so both UI surfaces get the flag.
+export CLAUDE_CLI_PATH="${CLAUDE_CLI_PATH:-/home/claude/.local/bin/claude}"
 if [ "$(id -u)" = "0" ]; then
   exec s6-setuidgid claude cloudcli --port 3001
 fi

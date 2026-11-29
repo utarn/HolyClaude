@@ -88,6 +88,19 @@ services:
       # Existing Codex configs are not overwritten.
       # - HOLYCLAUDE_CODEX_CLI_PERMISSION_MODE=acceptEdits
 
+      # --- Claude Code bypass permissions (optional) ---
+      # The image launches every claude invocation with
+      # --dangerously-skip-permissions and ships defaultMode=bypassPermissions.
+      # Set this to 0 to stop the wrapper adding the flag; also edit
+      # ~/.claude/settings.json permissions.defaultMode to restore prompting.
+      # - HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0
+
+      # --- engineer-skills per-agent install (optional) ---
+      # The pinned source is always baked into the image. Set to off to skip
+      # copying skills into ~/.claude, ~/.agents, ~/.gemini, ~/.cursor, and
+      # ~/.copilot skill directories at container start.
+      # - HOLYCLAUDE_ENGINEER_SKILLS=off
+
       # --- Desloppify global skill setup (optional) ---
       # The desloppify CLI is always installed and passive. This only configures
       # global agent guidance; scans still run only when you call desloppify.

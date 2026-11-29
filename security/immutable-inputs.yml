@@ -571,6 +571,19 @@ installers:
     arm64-node-sha256: 47befb5f57df96771ce343d6293349ecf4d46c91110b626423ec3a49d2fee7c1
     install: verified build archive with the bundled Node replaced by the pinned HolyClaude Node runtime
     status: security-patched
+  - name: Antigravity CLI
+    version: 1.5.19
+    build-id: 1.5.19-4821414830800896
+    amd64-archive-sha512: 8160da6ceef2b7b62bb4a630b54b3fb4ee5283377509230736880c4ba4815e848a25cf346954a98134b647eb2f5d34e0364e77fbf74367ffd7dc29c525ddd82d
+    arm64-archive-sha512: eeecedfc2a63af281e245d73bb69f949a17c6d3ebcd3d023220056ddcc05e204a00d1d0ea77f68741b2fc15a1f66f740bc0e3bf800d734721c60938e61653010
+    verification: official Google-published release manifest SHA-512
+    status: added
+  - name: engineer-skills
+    version: 1.8.3
+    commit: 5d4b54a5ad4dcf481b3981bcbb0123cfc99a21f3
+    install: pinned git commit fetched at build time
+    verification-mode: committed-hash
+    status: added
   - name: Azure CLI apt bootstrap
     version: 2.91.0-1~bookworm
     installer-sha256: 01fada4dafe903fa6edae138d3e3ca2e6e4295d7c8a35e48632bba4aa9dbe9d9

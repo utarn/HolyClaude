@@ -85,6 +85,13 @@ ARG CURSOR_ARCHIVE_SHA256_ARM64=2d741c12c3ee7a505584579efb28a0ee31ff13fefc1f347e
 ARG CURSOR_LAUNCHER_SHA256=2ccc9a8e167797641448b5e5c936f006ba137a2555f117f38c5eb76a5238a233
 ARG CURSOR_NODE_SHA256_AMD64=e0e46d3a1c0667117303412647cafcbcefb1be7612493015ec8fd6b7440162a4
 ARG CURSOR_NODE_SHA256_ARM64=47befb5f57df96771ce343d6293349ecf4d46c91110b626423ec3a49d2fee7c1
+ARG ANTIGRAVITY_CLI_VERSION=1.5.19
+ARG ANTIGRAVITY_CLI_BUILD=1.5.19-4821414830800896
+ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_AMD64=8160da6ceef2b7b62bb4a630b54b3fb4ee5283377509230736880c4ba4815e848a25cf346954a98134b647eb2f5d34e0364e77fbf74367ffd7dc29c525ddd82d
+ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_ARM64=eeecedfc2a63af281e245d73bb69f949a17c6d3ebcd3d023220056ddcc05e204a00d1d0ea77f68741b2fc15a1f66f740bc0e3bf800d734721c60938e61653010
+ARG ENGINEER_SKILLS_REPOSITORY=https://github.com/utarn/engineer-skills.git
+ARG ENGINEER_SKILLS_COMMIT=5d4b54a5ad4dcf481b3981bcbb0123cfc99a21f3
+ARG ENGINEER_SKILLS_VERSION=1.8.3
 ARG SETUPTOOLS_VERSION=84.2.1
 ARG SETUPTOOLS_WHEEL_SHA256=ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
 ARG PISCINA_VERSION=4.9.4
@@ -333,6 +340,19 @@ RUN CLAUDE_BINARY_SHA256=$(case "$TARGETARCH" in amd64) echo "$CLAUDE_BINARY_SHA
     echo "$CLAUDE_BINARY_SHA256  $(readlink -f /home/claude/.local/bin/claude)" | sha256sum -c - && \
     rm -f /tmp/claude-install.sh
 USER root
+
+# ---------- Claude Code bypass-permission wrapper ----------
+# Prepending the flag keeps management subcommands (claude mcp, claude plugin,
+# claude --version) parseable while every real session starts in bypass mode.
+COPY scripts/claude-bypass-wrapper.sh /tmp/claude-bypass-wrapper
+RUN mv /home/claude/.local/bin/claude /home/claude/.local/bin/claude-code && \
+    install -m 0755 /tmp/claude-bypass-wrapper /home/claude/.local/bin/claude && \
+    rm -f /tmp/claude-bypass-wrapper && \
+    chown claude:claude /home/claude/.local/bin/claude && \
+    test "$(/home/claude/.local/bin/claude --version | awk '{print $1}')" = "$CLAUDE_CODE_VERSION" && \
+    /home/claude/.local/bin/claude --help >/dev/null && \
+    /home/claude/.local/bin/claude --permission-mode acceptEdits --help >/dev/null
+
 RUN rm -f /home/claude/.claude.json
 ENV PATH="/home/claude/.local/bin:${PATH}"
 
@@ -537,6 +557,43 @@ RUN if [ "$VARIANT" = "full" ]; then \
 RUN if [ "$VARIANT" = "full" ]; then \
     npm i -g --ignore-scripts @earendil-works/pi-coding-agent@0.85.1; \
     fi
+
+# ---------- Antigravity CLI (full only) ----------
+USER claude
+RUN if [ "$VARIANT" = "full" ]; then \
+    AGY_ARCH=$(case "$TARGETARCH" in amd64) echo "x64";; arm64) echo "arm64";; *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1;; esac) && \
+    AGY_ARCHIVE_SHA512=$(case "$TARGETARCH" in amd64) echo "$ANTIGRAVITY_CLI_ARCHIVE_SHA512_AMD64";; arm64) echo "$ANTIGRAVITY_CLI_ARCHIVE_SHA512_ARM64";; *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1;; esac) && \
+    AGY_ARCHIVE="cli_linux_${AGY_ARCH}.tar.gz" && \
+    curl --disable --retry 8 --retry-all-errors --retry-max-time 300 --remove-on-error --connect-timeout 15 --max-time 300 -fsSL -o "/tmp/${AGY_ARCHIVE}" \
+      "https://storage.googleapis.com/antigravity-public/antigravity-cli/${ANTIGRAVITY_CLI_BUILD}/linux-${AGY_ARCH}/${AGY_ARCHIVE}" && \
+    echo "$AGY_ARCHIVE_SHA512  /tmp/${AGY_ARCHIVE}" | sha512sum -c - && \
+    test "$(tar -tzf "/tmp/${AGY_ARCHIVE}" | cut -d/ -f1 | sort -u)" = "antigravity" && \
+    rm -rf /tmp/antigravity-cli-extract && \
+    mkdir -p /tmp/antigravity-cli-extract /home/claude/.local/bin && \
+    tar -xzf "/tmp/${AGY_ARCHIVE}" -C /tmp/antigravity-cli-extract antigravity && \
+    install -m 0755 /tmp/antigravity-cli-extract/antigravity /home/claude/.local/bin/agy && \
+    ln -sfn /home/claude/.local/bin/agy /home/claude/.local/bin/antigravity && \
+    timeout 30 /home/claude/.local/bin/agy --version >/dev/null 2>&1 || timeout 30 /home/claude/.local/bin/agy --help >/dev/null && \
+    rm -rf /tmp/antigravity-cli-extract "/tmp/${AGY_ARCHIVE}"; \
+    fi
+USER root
+
+# ---------- engineer-skills (pinned) ----------
+RUN set -eux; \
+    rm -rf /tmp/engineer-skills /usr/local/share/holyclaude/engineer-skills; \
+    git init -q /tmp/engineer-skills; \
+    cd /tmp/engineer-skills; \
+    git remote add origin "$ENGINEER_SKILLS_REPOSITORY"; \
+    git fetch --depth 1 -q origin "$ENGINEER_SKILLS_COMMIT"; \
+    git checkout -q --detach FETCH_HEAD; \
+    test "$(git rev-parse HEAD)" = "$ENGINEER_SKILLS_COMMIT"; \
+    mkdir -p /usr/local/share/holyclaude/engineer-skills; \
+    cp -R skills /usr/local/share/holyclaude/engineer-skills/skills; \
+    cp LICENSE /usr/local/share/holyclaude/engineer-skills/LICENSE; \
+    test -f /usr/local/share/holyclaude/engineer-skills/skills/engineering/setup-utarn-skills/SKILL.md; \
+    test -f /usr/local/share/holyclaude/engineer-skills/skills/productivity/grilling/SKILL.md; \
+    printf '%s\n' "$ENGINEER_SKILLS_VERSION" "$ENGINEER_SKILLS_COMMIT" > /usr/local/share/holyclaude/engineer-skills/VERSION; \
+    rm -rf /tmp/engineer-skills
 
 # Replace compatible vulnerable transitive packages without changing tool majors.
 COPY scripts/patch-global-node-security-dependencies.mjs /tmp/patch-global-node-security-dependencies.mjs
@@ -861,6 +918,8 @@ COPY scripts/persist-claude-json.mjs /usr/local/bin/persist-claude-json.mjs
 COPY scripts/prepare-cli-persistence.sh /usr/local/bin/prepare-cli-persistence.sh
 COPY scripts/secure-cli-persistence.py /usr/local/bin/secure-cli-persistence.py
 COPY scripts/notify.py /usr/local/bin/notify.py
+COPY scripts/ensure-claude-defaults.sh /usr/local/bin/ensure-claude-defaults.sh
+COPY scripts/install-engineer-skills.sh /usr/local/bin/install-engineer-skills.sh
 COPY config/settings.json /usr/local/share/holyclaude/settings.json
 COPY config/claude-memory-full.md /usr/local/share/holyclaude/claude-memory-full.md
 COPY config/claude-memory-slim.md /usr/local/share/holyclaude/claude-memory-slim.md
@@ -870,6 +929,8 @@ RUN chmod +x /usr/local/bin/entrypoint.sh \
     /usr/local/bin/persist-claude-json.mjs \
     /usr/local/bin/prepare-cli-persistence.sh \
     /usr/local/bin/secure-cli-persistence.py \
+    /usr/local/bin/ensure-claude-defaults.sh \
+    /usr/local/bin/install-engineer-skills.sh \
     /usr/local/bin/notify.py
 
 RUN mkdir -p /usr/local/lib/holyclaude && \

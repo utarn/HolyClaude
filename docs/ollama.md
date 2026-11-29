@@ -30,6 +30,8 @@ services:
 - `ANTHROPIC_BASE_URL` points to your Ollama server. Use `host.docker.internal` to reach the host machine from inside the container, or your server's IP address (e.g., `http://192.168.1.100:11434`).
 - This is the supported HolyClaude path for Ollama. Do not rely on `OLLAMA_HOST` alone for Claude Code.
 
+> **Important:** The shipped `~/.claude/settings.json` sets `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL`, and settings `env` values overwrite shell and Compose environment variables. Edit those two keys in `./data/claude/settings.json` (or remove them) before relying on the Compose environment below.
+
 > **Linux users:** `host.docker.internal` is not available by default on Linux Docker. Keep the `extra_hosts` line above, or replace `ANTHROPIC_BASE_URL` with your host's LAN IP address directly.
 
 Start the container:
@@ -89,7 +91,7 @@ Local model usage is always unlimited on all plans.
 
 If you previously used HolyClaude with an Anthropic subscription and want to switch to Ollama:
 
-1. Add the `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` environment variables to your compose file
+1. Set `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` in `./data/claude/settings.json`, or remove both keys there if you want the Compose environment variables to apply
 2. Restart with the same Compose file:
 
    ```bash

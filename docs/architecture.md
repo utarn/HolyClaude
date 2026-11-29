@@ -64,11 +64,15 @@ Runs every time the container starts. Responsibilities:
 
 5. **Bootstrap trigger** — Checks for sentinel file `.holyclaude-bootstrapped`. If absent, runs `bootstrap.sh`.
 
-6. **Optional Desloppify setup** — Reads `HOLYCLAUDE_DESLOPPIFY_SETUP` after bootstrap and before s6 starts. Setup runs as the `claude` user and only writes global agent skill files for the requested interface. It does not scan `/workspace` or create project-level `.desloppify/` state.
+6. **Agent defaults** — Runs `ensure-claude-defaults.sh` after bootstrap on every start. Creates `~/.claude/settings.json` and `$CLAUDE_CONFIG_DIR/settings.json` only when the file is missing, so a mount that already carries the bootstrap sentinel still receives the shipped defaults.
 
-7. **Optional SSH/Mosh setup** — Reads `HOLYCLAUDE_SSH_ENABLE` and only adds the `sshd` service to the s6 user bundle when a safe read-only `authorized_keys` file is mounted outside `.claude` and `/workspace`. Mosh is package-only until an SSH session launches `mosh-server`.
+7. **Engineer skills** — Runs `install-engineer-skills.sh` after bootstrap on every start. Copies the pinned promoted skills into each agent's skill directory and leaves existing folders untouched. `HOLYCLAUDE_ENGINEER_SKILLS=off` skips this step.
 
-8. **Handoff** — `exec /init` replaces the entrypoint process with s6-overlay, which becomes PID 1.
+8. **Optional Desloppify setup** — Reads `HOLYCLAUDE_DESLOPPIFY_SETUP` after bootstrap and before s6 starts. Setup runs as the `claude` user and only writes global agent skill files for the requested interface. It does not scan `/workspace` or create project-level `.desloppify/` state.
+
+9. **Optional SSH/Mosh setup** — Reads `HOLYCLAUDE_SSH_ENABLE` and only adds the `sshd` service to the s6 user bundle when a safe read-only `authorized_keys` file is mounted outside `.claude` and `/workspace`. Mosh is package-only until an SSH session launches `mosh-server`.
+
+10. **Handoff** — `exec /init` replaces the entrypoint process with s6-overlay, which becomes PID 1.
 
 The Claude session bridge is HolyClaude startup behavior. It does not update CloudCLI and does not replace the Docker update path.
 
@@ -76,7 +80,7 @@ The Claude session bridge is HolyClaude startup behavior. It does not update Clo
 
 Runs once on first container start. Creates the sentinel file so it doesn't re-run. Responsibilities:
 
-1. **Settings** — Copies `settings.json` from the image to `~/.claude/settings.json`
+1. **Settings** — Copies `settings.json` from the image to `~/.claude/settings.json` only when the file is missing; an operator-provided file is preserved
 2. **Memory** — Copies the variant-appropriate memory template (`claude-memory-full.md` or `claude-memory-slim.md`) to `~/.claude/CLAUDE.md`
 3. **Onboarding** — Uses the restored or default `~/.claude.json` created by the entrypoint session bridge
 4. **Permissions** — Fixes file ownership to match `PUID`/`PGID` only when startup has root privileges
@@ -92,7 +96,7 @@ Runs once on first container start. Creates the sentinel file so it doesn't re-r
 
 #### Important: Service environment
 
-The CloudCLI service uses `#!/command/with-contenv sh`, so Docker Compose environment variables are available to the run script. The script sets `HOME` and `WORKSPACES_ROOT`, preserves any caller-supplied `NODE_OPTIONS`, and appends `--no-deprecation` before dropping to the `claude` user.
+The CloudCLI service uses `#!/command/with-contenv sh`, so Docker Compose environment variables are available to the run script. The script sets `HOME` and `WORKSPACES_ROOT`, points `CLAUDE_CLI_PATH` at the bypass wrapper, preserves any caller-supplied `NODE_OPTIONS`, and appends `--no-deprecation` before dropping to the `claude` user.
 
 ### CloudCLI Service
 
@@ -102,6 +106,7 @@ cd /workspace
 export HOME=/home/claude
 export WORKSPACES_ROOT=/workspace
 export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--no-deprecation"
+export CLAUDE_CLI_PATH="${CLAUDE_CLI_PATH:-/home/claude/.local/bin/claude}"
 if [ "$(id -u)" = "0" ]; then
   exec s6-setuidgid claude cloudcli --port 3001
 fi
@@ -110,6 +115,7 @@ exec cloudcli --port 3001
 
 - Runs as user `claude` in Docker, or as the already-mapped keep-id user in rootless Podman
 - Sets `WORKSPACES_ROOT` directly so the web UI opens at `/workspace`
+- Points the SDK runtime at `/home/claude/.local/bin/claude`, the wrapper that prepends `--dangerously-skip-permissions`; terminal sessions find the same wrapper on `PATH`
 - `NODE_OPTIONS` preserves the Compose or caller value and adds `--no-deprecation` to suppress noisy warnings
 - Managed as a `longrun` service — auto-restarts on crash
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Claude Code now accepts bypass permissions everywhere: the shipped `settings.json` uses `permissions.defaultMode: bypassPermissions`, and a `claude` wrapper prepends `--dangerously-skip-permissions` for CloudCLI terminals, CloudCLI SDK chats, and SSH shells. `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` opts out.
+- Replaced the default Claude settings with the HolyClaude provider endpoint (`ANTHROPIC_BASE_URL`), DeepSeek model aliases, connector/bundled-skill disabling, thinking/effort defaults, and the documented notification hooks. `ANTHROPIC_AUTH_TOKEN` ships empty.
+- Added the Antigravity CLI (`agy` 1.5.19) to the full image.
+- Added a pinned `utarn/engineer-skills` copy and boot-time installation into the Claude, Codex/agents, Gemini, Antigravity, Cursor, and Copilot skill directories. `HOLYCLAUDE_ENGINEER_SKILLS=off` skips the copies.
+- Mounted `.claude` directories and `CLAUDE_CONFIG_DIR` paths now receive the default `settings.json` on every boot when the file is missing, instead of only on first boot.
+
 ## [1.7.0] - 11/16/2026
 
 ### Changed

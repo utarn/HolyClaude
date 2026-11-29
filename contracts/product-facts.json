@@ -93,6 +93,15 @@
       ]
     },
     {
+      "id": "antigravity-cli",
+      "name": "Antigravity CLI",
+      "command": "agy",
+      "version": "1.5.19",
+      "variants": [
+        "full"
+      ]
+    },
+    {
       "id": "opencode",
       "name": "OpenCode",
       "command": "opencode",

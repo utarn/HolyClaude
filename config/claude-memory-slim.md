@@ -193,10 +193,12 @@ Telegram uses `NOTIFY_TELEGRAM=tgram://bot_token/chat_id`. Check setup without s
 
 ## Permissions
 
-Claude Code runs in `acceptEdits` mode by default:
+Claude Code runs in `bypassPermissions` mode by default:
 - File edits: allowed without confirmation
-- Shell commands: follow Claude Code's current permission prompt behavior
-- To enable full bypass: change `acceptEdits` to `bypassPermissions` in `~/.claude/settings.json`
+- Shell commands: allowed without confirmation
+- Every `claude` invocation starts with `--dangerously-skip-permissions` through the image wrapper
+- To restore prompting: set `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` and change `permissions.defaultMode` in `~/.claude/settings.json` to `acceptEdits` or `default`
+- The container boundary and mounted volumes are the only guardrails; do not expose this environment publicly
 
 Codex has separate configurable near-parity controls:
 - CloudCLI Codex chat: `HOLYCLAUDE_CODEX_CHAT_PERMISSION_MODE` is a server-side fallback only when a request omits `permissionMode`. The current browser client sends an explicit value, which takes precedence. Valid fallback values: `default`, `acceptEdits`, `bypassPermissions`.

@@ -39,9 +39,15 @@ echo "[bootstrap] Running first-boot initialization..."
 mkdir -p "$CLAUDE_HOME/.claude"
 
 # ---------- Copy settings.json ----------
-[ -f "$CLAUDE_HOME/.claude/settings.json" ] && cp "$CLAUDE_HOME/.claude/settings.json" "$CLAUDE_HOME/.claude/settings.json.bak"
-cp "$SOURCE_DIR/settings.json" "$CLAUDE_HOME/.claude/settings.json"
-echo "[bootstrap] Copied settings.json"
+# Never replace an operator-provided settings.json. A fresh mount gets the
+# shipped defaults; an existing file is left untouched (the entrypoint also
+# re-checks this on every boot for sentinel-carrying mounts).
+if [ ! -f "$CLAUDE_HOME/.claude/settings.json" ]; then
+    cp "$SOURCE_DIR/settings.json" "$CLAUDE_HOME/.claude/settings.json"
+    echo "[bootstrap] Copied settings.json"
+else
+    echo "[bootstrap] Keeping existing settings.json"
+fi
 
 # ---------- Copy memory template (variant-aware) ----------
 VARIANT="full"

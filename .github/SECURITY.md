@@ -22,10 +22,11 @@ These are the current compose defaults for HolyClaude's browser profile. `SYS_AD
 
 | Mode | Default? | What it means |
 |------|----------|--------------|
-| `acceptEdits` | **Yes** | Claude Code can edit files freely, with shell commands still following Claude Code's current prompt behavior |
-| `bypassPermissions` | No | The agent runs commands without confirmation |
+| `bypassPermissions` | **Yes** | The agent edits files and runs shell commands without confirmation |
+| `acceptEdits` | No | Claude Code can edit files freely, with shell commands following Claude Code's current prompt behavior |
+| `default` | No | Claude Code asks according to its normal permission rules |
 
-The default `acceptEdits` mode is right for most users. `bypassPermissions` is documented for power users who understand the implications.
+The shipped default is `bypassPermissions`, and the image's `claude` wrapper also prepends `--dangerously-skip-permissions` to every invocation. Set `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` and change `permissions.defaultMode` in `~/.claude/settings.json` to `acceptEdits` or `default` to restore prompting. The container boundary and mounted volumes are the only guardrails in the shipped mode.
 
 Codex support uses configurable near-parity modes, not identical security. The current CloudCLI browser client sends `permissionMode` explicitly. `HOLYCLAUDE_CODEX_CHAT_PERMISSION_MODE` is only a fallback for requests that omit it, and an explicit request value wins. `HOLYCLAUDE_CODEX_CLI_PERMISSION_MODE` only seeds a new raw `codex` CLI `~/.codex/config.toml` on first boot; its default is `default`. Valid values are `default`, `acceptEdits`, and `bypassPermissions`.
 

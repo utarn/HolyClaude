@@ -179,8 +179,8 @@ export function validateProductFacts(facts, schema) {
 
   const common = facts.aiClis.filter((cli) => sameMembers(cli.variants, ['full', 'slim']));
   const fullOnly = facts.aiClis.filter((cli) => sameMembers(cli.variants, ['full']));
-  if (common.length !== 5 || fullOnly.length !== 3) {
-    throw new Error('product facts: expected 5 common CLIs and 3 full-only CLIs');
+  if (common.length !== 5 || fullOnly.length !== 4) {
+    throw new Error('product facts: expected 5 common CLIs and 4 full-only CLIs');
   }
   const expectedClis = new Map([
     ['claude-code', { name: 'Claude Code', command: 'claude', variants: ['full', 'slim'] }],
@@ -189,6 +189,7 @@ export function validateProductFacts(facts, schema) {
     ['cursor-agent', { name: 'Cursor Agent', command: 'cursor', variants: ['full', 'slim'] }],
     ['taskmaster-ai', { name: 'TaskMaster AI', command: 'task-master', variants: ['full', 'slim'] }],
     ['junie', { name: 'Junie', command: 'junie', variants: ['full'] }],
+    ['antigravity-cli', { name: 'Antigravity CLI', command: 'agy', variants: ['full'] }],
     ['opencode', { name: 'OpenCode', command: 'opencode', variants: ['full'] }],
     ['pi-coding-agent', { name: 'Pi Coding Agent', command: 'pi', variants: ['full'] }],
   ]);
@@ -299,6 +300,7 @@ export function verifyProductSources(facts, root) {
     ['claude-code', `ARG CLAUDE_CODE_VERSION=${facts.aiClis.find((cli) => cli.id === 'claude-code').version}`],
     ['cursor-agent', `ARG CURSOR_BUILD_ID=${facts.aiClis.find((cli) => cli.id === 'cursor-agent').version}`],
     ['junie', `ARG JUNIE_VERSION=${facts.aiClis.find((cli) => cli.id === 'junie').version}`],
+    ['antigravity-cli', `ARG ANTIGRAVITY_CLI_VERSION=${facts.aiClis.find((cli) => cli.id === 'antigravity-cli').version}`],
     ['gemini-cli', `@google/gemini-cli@${facts.aiClis.find((cli) => cli.id === 'gemini-cli').version}`],
     ['openai-codex', `@openai/codex@${facts.aiClis.find((cli) => cli.id === 'openai-codex').version}`],
     ['taskmaster-ai', `task-master-ai@${facts.aiClis.find((cli) => cli.id === 'taskmaster-ai').version}`],
@@ -338,6 +340,7 @@ export function verifyProductSources(facts, root) {
     ['junie', 'JUNIE_ARCHIVE="junie-nightly-${JUNIE_VERSION}'],
     ['opencode', versionAnchors.get('opencode')],
     ['pi-coding-agent', versionAnchors.get('pi-coding-agent')],
+    ['antigravity-cli', 'install -m 0755 /tmp/antigravity-cli-extract/antigravity /home/claude/.local/bin/agy'],
   ]);
   for (const [id, anchor] of fullOnlyInstallAnchors) {
     if (!fullOnlyInstallRegion.includes(anchor)) {
