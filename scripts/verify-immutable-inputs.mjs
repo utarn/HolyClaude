@@ -326,6 +326,17 @@ function collectWorkflowImages(source) {
     const line = lines[index];
     if (/^\s*#/.test(line)) continue;
     const executable = line.replace(/\s+#.*$/, '');
+    // The publish workflow's build matrix selects a base image per variant.
+    // Treat it as an image source, and fail closed when it is not pinned.
+    const baseImage = /^\s*base_image:\s*(\S+)\s*$/.exec(executable);
+    if (baseImage) {
+      const match = /^([a-z0-9][a-z0-9._/:-]*)@(sha256:[a-f0-9]{64})$/i.exec(baseImage[1]);
+      if (!match) throw new Error(`base-images source has unsupported or unpinned base_image instruction: ${line.trim()}`);
+      const [, reference, digest] = match;
+      if (!images.has(reference)) images.set(reference, new Set());
+      images.get(reference).add(digest);
+      continue;
+    }
     if (!executable.includes('@sha256:')) continue;
     const match = /^\s*([a-z0-9][a-z0-9._/:-]*)@(sha256:[a-f0-9]{64})\s*$/i.exec(executable);
     if (!match) throw new Error(`base-images source has unsupported workflow image instruction: ${line.trim()}`);

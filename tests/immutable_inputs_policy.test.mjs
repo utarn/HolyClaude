@@ -188,6 +188,31 @@ test('rejects a workflow image using an unreviewed tag', () => {
   assert.match(result.stderr, /base-images Actionlint workflow validator: reference and digest do not match source/);
 });
 
+test('rejects an uninventoried workflow base_image digest', () => {
+  const result = runSourceFixture({
+    mutateWorkflow: (name, value) => name === 'dockerhub-publish.yml'
+      ? value.replace(
+        '            base_image: coderluii/holyclaude:1.7.0-slim@sha256:43c92641206937a52ec5189abcf19d9869a5cf2af355ebff799997c4a03c07f4',
+        '            base_image: coderluii/holyclaude:1.7.0-slim@sha256:43c92641206937a52ec5189abcf19d9869a5cf2af355ebff799997c4a03c07f4\n' +
+        '            base_image: coderluii/holyclaude:1.7.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      )
+      : value,
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /base-images source uses untracked image coderluii\/holyclaude:1\.7\.0@sha256:a{64}/);
+});
+
+test('rejects an unpinned workflow base_image', () => {
+  const result = runSourceFixture({
+    mutateWorkflow: (_name, value) => value.replace(
+      'base_image: coderluii/holyclaude:1.7.0@sha256:f2af1afe95acd474231aa37cba2ee7efed8268ce6ca0e76544a0557cf114ff1b',
+      'base_image: coderluii/holyclaude:1.7.0',
+    ),
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /unsupported or unpinned base_image instruction/);
+});
+
 test('rejects an incomplete architecture hash pair', () => {
   const result = runFixture((value) => value.replace(/^    arm64-archive-sha256:.*\r?\n/m, ''));
   assert.notEqual(result.status, 0);
