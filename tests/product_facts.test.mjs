@@ -170,12 +170,12 @@ test('rejects capability and port drift from Compose', () => {
   expectInvalid(badBinding, /defaultBinding: must equal "127\.0\.0\.1"/);
 });
 
-test('release workflow gates candidates and does not run on master', () => {
+test('upstream release workflow is manual dispatch only in this fork', () => {
   const workflow = readFileSync('.github/workflows/docker-publish.yml', 'utf8');
   const triggers = workflow.slice(workflow.indexOf('on:'), workflow.indexOf('\nconcurrency:'));
   const validationJob = workflow.slice(workflow.indexOf('  validate-release-ref:'), workflow.indexOf('  build-candidate:'));
-  assert.match(triggers, /branches:\s*\n\s*- "release\/\*\*"/);
-  assert.match(triggers, /tags:\s*\n\s*- "v\*"/);
+  assert.match(triggers, /workflow_dispatch:/);
+  assert.doesNotMatch(triggers, /^\s{2}push:/m);
   assert.doesNotMatch(triggers, /\bmaster\b/);
   assert.match(validationJob, /baseline="c24271654121cf9f34a24728e9aa2850a43cce55"/);
   assert.match(validationJob, /grep -Eq "\^## \\\[\$\{release#v\}\\\] - \[0-9\]\{2\}/);

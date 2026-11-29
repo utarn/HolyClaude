@@ -23,11 +23,9 @@ on:
         required: true
         default: "1.7.0"
         type: string
-  push:
-    branches:
-      - "release/**"
-    tags:
-      - "v*"
+  # This upstream release train is retained for manual dispatch only. It is
+  # pinned to upstream release commits and cannot publish from this fork.
+  # Use .github/workflows/dockerhub-publish.yml to publish utarn/holyclaude.
 
 concurrency:
   group: holyclaude-docker-release
