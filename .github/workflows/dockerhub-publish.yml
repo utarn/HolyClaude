@@ -8,12 +8,15 @@ run-name: >-
 # Publishes the public Docker Hub repository utarn/holyclaude.
 #
 # Image layout (matches the compose files):
-#   utarn/holyclaude:latest              full toolset, linux/amd64 + linux/arm64
-#   utarn/holyclaude:slim                core tools, linux/amd64 + linux/arm64
+#   utarn/holyclaude:latest              full toolset, linux/amd64
+#   utarn/holyclaude:slim                core tools, linux/amd64
 #   utarn/holyclaude:<version>           full, immutable version tag
 #   utarn/holyclaude:<version>-slim      slim, immutable version tag
 #   utarn/holyclaude:sha-<commit>        full, per-commit tag
 #   utarn/holyclaude:sha-<commit>-slim   slim, per-commit tag
+#
+# Builds run on the self-hosted macOS arm64 runner and cross-build
+# linux/amd64 through Docker's QEMU emulation.
 #
 # Required repository secret:
 #   DOCKERHUB_TOKEN  Docker Hub access token with Read & Write permission.
@@ -52,7 +55,7 @@ env:
 jobs:
   prepare:
     name: resolve image tags
-    runs-on: ubuntu-24.04
+    runs-on: self-hosted
     timeout-minutes: 10
     permissions:
       contents: read
@@ -129,8 +132,8 @@ jobs:
   build:
     name: build ${{ matrix.variant }}/${{ matrix.arch }}
     needs: prepare
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 300
+    runs-on: self-hosted
+    timeout-minutes: 360
     permissions:
       contents: read
 
@@ -140,16 +143,8 @@ jobs:
         include:
           - variant: full
             arch: amd64
-            runner: ubuntu-24.04
-          - variant: full
-            arch: arm64
-            runner: ubuntu-24.04-arm
           - variant: slim
             arch: amd64
-            runner: ubuntu-24.04
-          - variant: slim
-            arch: arm64
-            runner: ubuntu-24.04-arm
 
     steps:
       - name: Checkout
@@ -157,13 +152,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Free up disk space
-        run: |
-          set -euo pipefail
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
-          sudo apt-get clean
-          docker system prune -af --volumes
-          df -h
+      - name: Verify linux/amd64 emulation
+        shell: bash
+        run: docker run --rm --platform linux/amd64 alpine:3.22 uname -m
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -216,11 +207,11 @@ jobs:
           retention-days: 1
 
   publish:
-    name: publish multi-arch manifests
+    name: publish linux/amd64 manifests
     needs:
       - prepare
       - build
-    runs-on: ubuntu-24.04
+    runs-on: self-hosted
     timeout-minutes: 30
     permissions:
       actions: read
@@ -307,8 +298,8 @@ jobs:
               | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"' \
               | sort -u | tr '\n' ' ')"
             echo "${ref}: ${platforms}"
-            if [[ "${platforms}" != *"linux/amd64"* || "${platforms}" != *"linux/arm64"* ]]; then
-              echo "::error::${ref} is missing linux/amd64 or linux/arm64"
+            if [[ "${platforms}" != *"linux/amd64"* ]]; then
+              echo "::error::${ref} is missing linux/amd64"
               exit 1
             fi
           }
@@ -319,8 +310,8 @@ jobs:
           {
             echo "### Published images"
             echo
-            echo "- \`${IMAGE}:${full_tag_list[0]}\` — linux/amd64, linux/arm64"
-            echo "- \`${IMAGE}:${slim_tag_list[0]}\` — linux/amd64, linux/arm64"
+            echo "- \`${IMAGE}:${full_tag_list[0]}\` — linux/amd64"
+            echo "- \`${IMAGE}:${slim_tag_list[0]}\` — linux/amd64"
             echo
             echo "Tags: \`${full_tag_list[*]}\`, \`${slim_tag_list[*]}\`"
           } >> "${GITHUB_STEP_SUMMARY}"
