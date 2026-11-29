@@ -57,6 +57,10 @@ contains security fixes that this official Sharp prebuild does not yet include.
 Those upstream findings remain accepted and unresolved; HolyClaude does not
 replace the bundled native library.
 
+Netlify CLI 27.16.2's `ipx` dependency range (`^0.35.5`) resolves to Sharp
+0.35.6 at install time. The image asserts the resolved 0.35.6 patch; the
+Wrangler/Miniflare copy above remains pinned at Sharp 0.35.5.
+
 Apprise is updated to 2.2.0. Apprise 2 renamed the email PGP public-key URL
 parameter from `pgpkey` to `pgppub`, so HolyClaude translates the legacy name for
 `mailto`, `mailtos`, `deltachat` and `deltachats` URLs before every `Apprise.add`

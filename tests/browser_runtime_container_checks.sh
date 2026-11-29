@@ -779,7 +779,7 @@ for (const [name, expectedRange] of Object.entries(expectedRanges)) {
 NODE
   npm --prefix /usr/local/lib/node_modules/netlify-cli ls toml cron-parser raw-body --all >/dev/null
   require_eq "Netlify ipx sharp dependency" "$(node -p "require('$netlify_root/node_modules/ipx/package.json').dependencies.sharp")" "^0.35.5"
-  require_eq "Netlify sharp package version" "$(node -p "require('$netlify_root/node_modules/sharp/package.json').version")" "0.35.5"
+  require_eq "Netlify sharp package version" "$(node -p "require('$netlify_root/node_modules/sharp/package.json').version")" "0.35.6"
   require_eq "Netlify sharp Node module ABI" "$(node -p "process.versions.modules")" "147"
   npm --prefix /usr/local/lib/node_modules/netlify-cli ls sharp --all >/dev/null
 

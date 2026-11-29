@@ -77,10 +77,10 @@ test('Netlify Sharp keeps the official dependency tree and runtime checks', () =
   );
   assert.match(runtimeChecks, /Netlify ipx sharp dependency[\s\S]{0,180}\^0\.35\.5/);
   assert.ok(
-    dockerfile.includes("netlify-cli/node_modules/sharp/package.json').version\")\" = \"0.35.5\""),
+    dockerfile.includes("netlify-cli/node_modules/sharp/package.json').version\")\" = \"0.35.6\""),
     'Dockerfile should enforce the resolved Netlify Sharp version',
   );
-  assert.match(runtimeChecks, /Netlify sharp package version[\s\S]{0,180}0\.35\.5/);
+  assert.match(runtimeChecks, /Netlify sharp package version[\s\S]{0,180}0\.35\.6/);
 });
 
 test('Netlify Sharp runtime assertion accepts the official ipx manifest and rejects changed ranges', () => {
