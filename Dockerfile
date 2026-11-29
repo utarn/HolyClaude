@@ -589,7 +589,8 @@ RUN set -eux; \
     curl --disable --retry 8 --retry-all-errors --retry-max-time 300 --remove-on-error --connect-timeout 15 --max-time 300 -fsSL -o "$ANTIGRAVITY_PROXY_TARBALL" \
       "https://registry.npmjs.org/antigravity-claude-proxy/-/antigravity-claude-proxy-${ANTIGRAVITY_PROXY_VERSION}.tgz" && \
     echo "$ANTIGRAVITY_PROXY_ARCHIVE_SHA256  $ANTIGRAVITY_PROXY_TARBALL" | sha256sum -c - && \
-    test "sha512-$(openssl dgst -sha512 -binary "$ANTIGRAVITY_PROXY_TARBALL" | openssl base64 -A)" = "$ANTIGRAVITY_PROXY_NPM_INTEGRITY" && \
+    ANTIGRAVITY_PROXY_TARBALL_INTEGRITY="sha512-$(node -p "require('node:crypto').createHash('sha512').update(require('node:fs').readFileSync(process.argv[1])).digest('base64')" "$ANTIGRAVITY_PROXY_TARBALL")" && \
+    test "$ANTIGRAVITY_PROXY_TARBALL_INTEGRITY" = "$ANTIGRAVITY_PROXY_NPM_INTEGRITY" && \
     npm i -g --allow-scripts=better-sqlite3 "$ANTIGRAVITY_PROXY_TARBALL" && \
     test "$(node -p "require('/usr/local/lib/node_modules/antigravity-claude-proxy/package.json').version")" = "$ANTIGRAVITY_PROXY_VERSION" && \
     node -e "const Database = require('/usr/local/lib/node_modules/antigravity-claude-proxy/node_modules/better-sqlite3'); const db = new Database(':memory:'); db.exec('create table probe (value text)'); db.close();" && \
