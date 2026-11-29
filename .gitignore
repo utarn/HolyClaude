@@ -1,4 +1,5 @@
 # HolyClaude persistent data and local state (created at runtime)
+.claude/worktrees/
 data/
 workspace/*
 !workspace/.gitkeep
