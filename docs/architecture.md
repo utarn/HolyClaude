@@ -247,7 +247,7 @@ Every configuration option has a sensible default. Most users authenticate throu
 
 Bind mounts let users see and manage their data on disk. Named volumes hide data in Docker's internal storage, making backup and inspection harder. For a development workstation where users want to access their code and config files directly, bind mounts are the right choice.
 
-CloudCLI's account database is the exception offered as an opt-in named volume. SQLite needs local filesystem locking, and users normally do not edit this database directly. The image pre-creates `/home/claude/.cloudcli` for Docker copy-up, while the entrypoint handles existing local volumes and custom `PUID`/`PGID` values.
+CloudCLI's account database is also a bind mount (`./data/cloudcli` in every shipped profile) so the web username/password survives recreation. SQLite needs local filesystem locking, so keep it on local storage; a local named volume is also supported. The image pre-creates `/home/claude/.cloudcli` for Docker copy-up, while the entrypoint handles existing local volumes and custom `PUID`/`PGID` values.
 
 ---
 

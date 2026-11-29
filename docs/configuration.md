@@ -27,6 +27,7 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 | `HOLYCLAUDE_HOST_PORT` | `3001` | Localhost port mapped to container port `3001` |
 | `HOLYCLAUDE_ANTIGRAVITY_PORT` | `8080` | Localhost port mapped to the Antigravity Claude proxy on container port `8080` |
 | `HOLYCLAUDE_HOST_CLAUDE_DIR` | `./data/claude` | Host path bind-mounted to `/home/claude/.claude` |
+| `HOLYCLAUDE_HOST_CLOUDCLI_DIR` | `./data/cloudcli` | Host path bind-mounted to `/home/claude/.cloudcli` |
 | `HOLYCLAUDE_HOST_WORKSPACE_DIR` | `./workspace` | Host path bind-mounted to `/workspace` |
 
 ### Core
@@ -299,7 +300,7 @@ Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and
 | `/home/claude/.config/git` | `./data/claude/.config/git` | Migrated and symlinked unless Git or XDG overrides it |
 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | Migrated and symlinked unless `GH_CONFIG_DIR` or XDG overrides it; may contain a token |
 | `/home/claude/.config/antigravity-proxy` | `./data/claude/.config/antigravity-proxy` | Migrated and symlinked; holds the Antigravity proxy config, Google account OAuth data, and usage history |
-| `/home/claude/.cloudcli` | `cloudcli-data` named volume | Optional CloudCLI account database persistence on Docker-local storage; do not place SQLite state on SMB, NFS, or a NAS share |
+| `/home/claude/.cloudcli` | `./data/cloudcli` | CloudCLI web account database (username/password). Persisted by default in every shipped compose profile; keep SQLite state on local storage, not SMB, NFS, or a NAS share. A local named volume also works. |
 | `/workspace` | `./workspace` | Bind mount for projects and working files |
 | `/home/claude/.local` | None | Application files are image-owned and replaced by image upgrades |
 
@@ -313,9 +314,10 @@ Environment variables and secrets configured in Compose remain host/Compose conf
 | `./workspace` | `/workspace` | Your code and projects |
 | `./data/ssh/authorized_keys` | `/run/holyclaude-ssh/authorized_keys` | Optional read-only SSH public keys file |
 | `holyclaude-ssh` | `/var/lib/holyclaude-ssh` | Optional named volume for stable SSH host keys |
-| `cloudcli-data` | `/home/claude/.cloudcli` | Optional local named volume for the CloudCLI account database |
+| `./data/cloudcli` | `/home/claude/.cloudcli` | Default local bind mount for the CloudCLI account database |
+| `cloudcli-data` | `/home/claude/.cloudcli` | Optional local named-volume alternative to the bind mount |
 
-Fresh `cloudcli-data` volumes inherit ownership from the image. During root-starting Docker startup, HolyClaude repairs existing local volumes to `PUID`/`PGID` and verifies write access as the runtime user. Rootless Podman does not perform privileged repair; use `docker-compose.podman-rootless.yaml` with `keep-id` and `:Z`.
+Fresh mounts inherit ownership from the image. Docker-created bind directories and existing local volumes are repaired to `PUID`/`PGID` during root-starting Docker startup, which also verifies write access as the runtime user. Rootless Podman does not perform privileged repair; use `docker-compose.podman-rootless.yaml` with `keep-id` and `:Z`.
 
 Keep CloudCLI's SQLite state on local storage. `:Z` supplies SELinux labeling. Podman's `:U` changes host ownership recursively, so it is not part of the supported default.
 

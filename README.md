@@ -298,6 +298,13 @@ services:
       #
       - ./data/claude:/home/claude/.claude
       #
+      # ./data/cloudcli — The CloudCLI web account (the username/password you
+      #                   create on first run). Kept on local disk so recreating
+      #                   the container does not ask you to sign up again.
+      #                   Do not put this on a NAS, SMB, or NFS share.
+      #
+      - ./data/cloudcli:/home/claude/.cloudcli
+      #
       # ./workspace — Your code. All projects go here.
       #               Bind-mounted so you can access files from your host.
       #
@@ -383,6 +390,12 @@ services:
       #                  Override the host path from `.env` if you want it elsewhere.
       #
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
+      #
+      # ./data/cloudcli — CloudCLI web account database (username/password).
+      #                   Survives container rebuilds; keep it on local storage.
+      #                   Override the host path from `.env` if you want it elsewhere.
+      #
+      - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli
       #
       # ./workspace — Your code and projects. Everything you build goes here.
       #               Accessible from your host machine.
@@ -486,6 +499,7 @@ If you want to change the host-side port or bind-mount paths without editing com
 ```dotenv
 HOLYCLAUDE_HOST_PORT=3003
 HOLYCLAUDE_HOST_CLAUDE_DIR=./data/claude
+HOLYCLAUDE_HOST_CLOUDCLI_DIR=./data/cloudcli
 HOLYCLAUDE_HOST_WORKSPACE_DIR=./workspace
 ```
 
@@ -960,7 +974,7 @@ holyclaude/
 | GitHub CLI configuration and authentication | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **Yes** |
 | Bash aliases | `/home/claude/.bash_aliases` | `./data/claude/.bash_aliases` | **Yes** |
 | Your code and projects | `/workspace` | `./workspace` | **Yes** |
-| CloudCLI account | `/home/claude/.cloudcli` | *(container only by default — see below)* | No (opt-in available) |
+| CloudCLI account (web UI username/password) | `/home/claude/.cloudcli` | `./data/cloudcli` | **Yes** |
 
 HolyClaude restores the saved Claude Code session before startup can create a fresh default file. That keeps container rebuilds and recreates from replacing a real OAuth/API session with onboarding state.
 
@@ -971,10 +985,11 @@ HolyClaude restores the saved Claude Code session before startup can create a fr
 - Git global configuration, aliases, and XDG Git settings
 - GitHub CLI configuration and authentication
 - Bash aliases saved in `~/.bash_aliases`
+- The CloudCLI web account (username/password) — no new signup after a rebuild
 - Codex and Gemini file-based config and authentication stored below `/home/claude/.claude` (since v1.1.7). Cursor uses `.claude/.cursor` only when HolyClaude creates the managed alias; an existing real directory or custom link remains user-managed, so inspect and migrate it before relying on `.claude` persistence. Environment-provided keys remain in your Compose or host environment.
 
-### What you'll redo (10 seconds):
-- CloudCLI web account — quick signup, that's it (unless you opt into persistence below)
+### What you'll redo:
+Nothing. The CloudCLI web account is stored in `./data/cloudcli` and survives rebuilds.
 
 ### Re-triggering first-boot setup:
 ```bash
@@ -985,13 +1000,13 @@ docker compose restart holyclaude
 
 > **Protect `./data/claude/`.** It contains saved Claude Code sessions and may now contain GitHub credentials in `.config/gh/hosts.yml`. Do not commit it, share it broadly, or place it in an unencrypted backup. Delete only the specific state you intend to reset.
 
-### Persisting the CloudCLI account (optional, local storage only)
+### CloudCLI account persistence (enabled by default)
 
-By default, the CloudCLI account database (`~/.cloudcli`) is container-local and gets wiped on rebuild. Re-creating the account takes 10 seconds, so most people leave it as-is.
+The CloudCLI account database lives at `~/.cloudcli`. Every shipped compose profile bind-mounts it from `./data/cloudcli`, so you create the username/password once and keep it across container rebuilds and recreates.
 
 CloudCLI is a single-user service. Remote access shares the same CloudCLI account, `/workspace`, and mounted credential context; it does not create separate users or tenant isolation.
 
-If you want it to survive rebuilds, add a **named Docker volume** to your compose file:
+If you prefer Docker-managed storage instead of a host bind mount, replace the `./data/cloudcli` line with a **local named volume**:
 
 ```yaml
 services:
@@ -999,19 +1014,17 @@ services:
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
-      - cloudcli-data:/home/claude/.cloudcli   # add this line
+      - cloudcli-data:/home/claude/.cloudcli   # replaces ./data/cloudcli
 
 volumes:
-  cloudcli-data:                                # and this block
+  cloudcli-data:
 ```
 
-HolyClaude prepares this directory before CloudCLI starts. Fresh Docker volumes inherit the image's `claude:claude` ownership. Existing volumes are repaired to the configured `PUID`/`PGID` during normal root-starting Docker startup. If the mount is read-only or cannot be repaired, startup stops with the exact path and UID/GID instead of letting CloudCLI repeat `unable to open database file`.
+HolyClaude prepares this directory before CloudCLI starts. Fresh Docker volumes inherit the image's `claude:claude` ownership. Existing bind mounts and local volumes are repaired to the configured `PUID`/`PGID` during normal root-starting Docker startup. If the mount is read-only or cannot be repaired, startup stops with the exact path and UID/GID instead of letting CloudCLI repeat `unable to open database file`.
 
 For rootless Podman, use `docker-compose.podman-rootless.yaml`. Its `keep-id` mapping and `:Z` labels let the existing host user write the mounted state without a privileged ownership repair. `:Z` handles SELinux labeling; `:U` rewrites host ownership and is not the default.
 
 > **Keep CloudCLI's SQLite database off network shares (NAS, SMB/CIFS, NFS).** Network filesystem locking can cause `database is locked` errors. Use a named volume backed by the default local driver without remote mount options, or a local-disk bind mount. A volume name alone does not guarantee local storage; remote drivers and NFS/CIFS options still place the database on a network share.
-
-A bind mount to a local SSD path is fine too, just keep it off any network share.
 
 <p align="right">
   <a href="#top">↑ back to top</a>
@@ -1321,7 +1334,7 @@ localStorage.setItem('web-terminal-disable-webgl', 'true')
 
 **Cause:** SQLite databases on SMB/CIFS network mounts. CIFS doesn't support the file-level locking SQLite requires.
 
-**Fix:** Don't store SQLite databases on network shares. HolyClaude keeps `.cloudcli` in container-local storage for exactly this reason. If you have your own SQLite databases in `/workspace` on a NAS, move them to a local path.
+**Fix:** Don't store SQLite databases on network shares. HolyClaude keeps `.cloudcli` on local storage for exactly this reason. If you have your own SQLite databases in `/workspace` on a NAS, move them to a local path.
 </details>
 
 <details>
@@ -1396,7 +1409,7 @@ These are not HolyClaude bugs — they're upstream issues or intentional trade-o
 |-------|-----|------------|
 | "Continue in Shell" button broken | CloudCLI upstream bug (race condition in terminal init) | Use the **Web Terminal** plugin instead (pre-installed) |
 | Cursor CLI "Command timeout" | No API key configured — cosmetic only, doesn't affect anything | Set `CURSOR_API_KEY` or ignore |
-| CloudCLI account lost on rebuild | `.cloudcli` is container-local by default | Add the documented local named volume, or re-create the account (~10 seconds) |
+| CloudCLI account lost after rebuild | `./data/cloudcli` was not mounted (for example, a custom compose file that predates this default) | Mount `./data/cloudcli:/home/claude/.cloudcli` and recreate, or use the shipped compose file |
 | Web push notifications "not supported" | Browser limitation in CloudCLI, standard behavior | Use Apprise notifications instead (see [Notifications](#bell-notifications)) |
 
 <p align="right">

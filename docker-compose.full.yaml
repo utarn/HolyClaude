@@ -33,6 +33,7 @@ services:
       # - "127.0.0.1:60000-60010:60000-60010/udp"  # Optional Mosh UDP range
     volumes:
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
+      - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli  # CloudCLI account database; keep on local storage
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
       # --- Optional SSH/Mosh remote shell state ---
       # Keep authorized_keys outside .claude and /workspace. Mount it read-only.

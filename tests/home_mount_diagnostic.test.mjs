@@ -41,7 +41,7 @@ test('documentation keeps application files image-owned and maps persistent stat
     assert.match(documentation, /`\/home\/claude\/\.cursor`.*`\.claude\/\.cursor`/);
     assert.match(documentation, /`\/home\/claude\/\.bash_aliases`.*`\.claude\/\.bash_aliases`/);
     assert.match(documentation, /`\/home\/claude\/\.claude\.json`.*`\.\/data\/claude\/\.claude\.json\.persist`/);
-    assert.match(documentation, /`\/home\/claude\/\.cloudcli`.*named volume/);
+    assert.match(documentation, /`\/home\/claude\/\.cloudcli`.*`\.\/data\/cloudcli`/);
     assert.match(documentation, /`\/workspace`/);
   }
 });

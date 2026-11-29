@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Persisted the CloudCLI web account database (`/home/claude/.cloudcli`) in the Quick Start and Full compose profiles with a `./data/cloudcli` bind mount (`HOLYCLAUDE_HOST_CLOUDCLI_DIR` in the Full profile). Container recreation no longer clears the username/password. The rootless Podman profile already mounted this path.
 - Claude Code now accepts bypass permissions everywhere: the shipped `settings.json` uses `permissions.defaultMode: bypassPermissions`, and a `claude` wrapper prepends `--dangerously-skip-permissions` for CloudCLI terminals, CloudCLI SDK chats, and SSH shells. `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` opts out.
 - Replaced the default Claude settings with the local Antigravity proxy endpoint (`http://localhost:8080`), the placeholder token `1234`, Gemini 4 Neon model aliases (opus → `gemini-4-neon-xhigh`, sonnet → `gemini-4-neon-high`, haiku → `gemini-4-neon-medium`), connector/bundled-skill disabling, thinking/effort defaults, and the documented notification hooks.
 - Added `antigravity-claude-proxy` 3.2.0 to both variants from a checksum-pinned npm tarball, started automatically by s6 on container port `8080`. Compose publishes it as `127.0.0.1:8080` by default.

@@ -131,12 +131,12 @@ Leave it unset for root-hostname serving.
 | Path | Purpose |
 |------|---------|
 | `/home/claude/.claude` | Claude settings, file-based credentials stored there, Claude memory, and the saved Claude Code session — **persist this** |
-| `/home/claude/.cloudcli` | Optional CloudCLI account database — use a local named volume |
+| `/home/claude/.cloudcli` | CloudCLI web account database (username/password) — persisted at `./data/cloudcli` |
 | `/workspace` | Your code and projects |
 
-HolyClaude prepares `.cloudcli` before the service starts. Fresh Docker volumes inherit the correct owner, and root-starting Docker repairs existing local-volume ownership to `PUID`/`PGID`. An unusable or read-only mount now stops startup with a direct remedy instead of repeating `unable to open database file`.
+HolyClaude prepares `.cloudcli` before the service starts and persists it from `./data/cloudcli` in every shipped compose profile, so the web account survives recreation. Fresh mounts inherit the correct owner, and root-starting Docker repairs existing bind-mount or local-volume ownership to `PUID`/`PGID`. An unusable or read-only mount now stops startup with a direct remedy instead of repeating `unable to open database file`.
 
-Keep this SQLite volume on local storage. Rootless Podman users should use the provided keep-id Compose file with `:Z`; `:U` rewrites host ownership and is not the default.
+Keep this SQLite state on local storage; a local named volume also works. Rootless Podman users should use the provided keep-id Compose file with `:Z`; `:U` rewrites host ownership and is not the default.
 
 ## Architecture
 

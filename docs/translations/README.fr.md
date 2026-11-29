@@ -283,6 +283,12 @@ services:
       #
       - ./data/claude:/home/claude/.claude
       #
+      # ./data/cloudcli — The CloudCLI web account (username/password).
+      #                   Kept on local disk so recreating the container does
+      #                   not ask you to sign up again. Not for network shares.
+      #
+      - ./data/cloudcli:/home/claude/.cloudcli
+      #
       # ./workspace — Your code. All projects go here.
       #               Bind-mounted so you can access files from your host.
       #
@@ -359,6 +365,11 @@ services:
       #                  Override the host path from `.env` if you want it elsewhere.
       #
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
+      #
+      # ./data/cloudcli — CloudCLI web account database (username/password).
+      #                   Survives container rebuilds; keep it on local storage.
+      #
+      - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli
       #
       # ./workspace — Your code and projects. Everything you build goes here.
       #               Accessible from your host machine.
