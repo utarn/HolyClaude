@@ -37,7 +37,7 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 | `TZ` | `UTC` | Container timezone ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) |
 | `PUID` | `1000` | Docker-style container user ID remap. Rootless Podman users should use `docker-compose.podman-rootless.yaml`. |
 | `PGID` | `1000` | Docker-style container group ID remap. Rootless Podman users should use `docker-compose.podman-rootless.yaml`. |
-| `WEBUI_PASSWORD` | *(unset)* | Antigravity dashboard password. Required when the dashboard is reached through Docker's published port, because the container sees the bridge gateway as a remote client. `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is accepted as an alias. |
+| `WEBUI_PASSWORD` | auto-generated per container | Antigravity dashboard password. Docker-published traffic is treated as a remote client, so a password is required. Leave it unset to generate one stored at `~/.config/antigravity-proxy/webui-password`; set it to override. `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is accepted as an alias. |
 
 ### Performance
 
@@ -428,7 +428,7 @@ The default `settings.json` at `~/.claude/settings.json`:
 
 The image installs `antigravity-claude-proxy` 3.2.0 from a checksum-pinned npm tarball in both variants. Its s6 longrun service listens on container port `8080` and stores accounts, configuration, and usage history in `~/.config/antigravity-proxy`, linked to the durable `.claude` mount. Add Google accounts from the dashboard at `http://localhost:8080`, then verify with `curl -H "x-webui-password: $WEBUI_PASSWORD" http://localhost:8080/health`. The upstream project warns that Google has banned accounts connected to this proxy; use a secondary account. Set `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` only if you also update the Compose mapping and `ANTHROPIC_BASE_URL`.
 
-The dashboard rejects non-loopback clients unless `WEBUI_PASSWORD` is set. Docker-published traffic arrives from the bridge gateway, so set a password in the container environment and enter it when the dashboard prompts. The s6 service also accepts `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` as an alias. The shipped compose files publish `127.0.0.1:51121:51121` so the Google OAuth popup can redirect back to the proxy's callback server; on a headless host, use the dashboard's manual authorization option instead.
+The dashboard rejects non-loopback clients unless `WEBUI_PASSWORD` is set. Docker-published traffic arrives from the bridge gateway, so HolyClaude generates a unique password per container on first start and stores it at `~/.config/antigravity-proxy/webui-password` (persisted under `./data/claude`). Read it with `docker compose exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password`, then enter it when the dashboard prompts. Set `WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` to override the generated value; an environment value takes precedence on every restart. A password changed in the dashboard is saved to the proxy config and survives restarts only while no environment override is set. The shipped compose files publish `127.0.0.1:51121:51121` so the Google OAuth popup can redirect back to the proxy's callback server; on a headless host, use the dashboard's manual authorization option instead.
 
 ### Permission Modes
 

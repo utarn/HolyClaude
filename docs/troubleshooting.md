@@ -169,7 +169,13 @@ Then close and reopen the Web Terminal tab. This keeps the Docker image the same
 
 **Cause:** The proxy only accepts non-loopback WebUI clients when a password is set. Inside Docker, even a connection from the host arrives through the bridge gateway, so the proxy treats it as remote.
 
-**Fix:** Set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in the container environment, recreate the container, and enter that password when the dashboard prompts:
+**Fix:** HolyClaude generates a unique password per container and stores it at `~/.config/antigravity-proxy/webui-password` (persisted under `./data/claude`). Read it with:
+
+```bash
+docker compose exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password
+```
+
+Then enter it when the dashboard prompts. To use your own value instead, set `WEBUI_PASSWORD` (or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`) in the container environment and recreate:
 
 ```yaml
 environment:

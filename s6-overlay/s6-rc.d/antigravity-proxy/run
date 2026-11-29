@@ -6,10 +6,60 @@ export PORT="${HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT:-8080}"
 export HOST=0.0.0.0
 # Docker-published requests arrive from the bridge gateway, which the WebUI
 # treats as a remote machine. Without a password the dashboard returns 403
-# Forbidden. Accept the HolyClaude-prefixed name or the upstream name.
-export WEBUI_PASSWORD="${HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD:-${WEBUI_PASSWORD:-}}"
+# Forbidden. An explicit password wins; otherwise generate one per container
+# and keep it in the proxy config so the dashboard can change it later.
+CONFIG_DIR="$HOME/.config/antigravity-proxy"
+CONFIG_FILE="$CONFIG_DIR/config.json"
+PASSWORD_FILE="$CONFIG_DIR/webui-password"
+
+as_claude() {
+  if [ "$(id -u)" = "0" ]; then
+    s6-setuidgid claude "$@"
+  else
+    "$@"
+  fi
+}
+
+if [ -n "${HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD:-}" ]; then
+  export WEBUI_PASSWORD="$HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD"
+elif [ -n "${WEBUI_PASSWORD:-}" ]; then
+  export WEBUI_PASSWORD
+else
+  if WEBUI_PASSWORD="$(as_claude node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const [configFile, passwordFile] = process.argv.slice(1);
+let raw = "";
+try { raw = fs.readFileSync(configFile, "utf8"); } catch {}
+let config = {};
+if (raw.trim()) {
+  try { config = JSON.parse(raw); } catch { process.exit(2); }
+}
+if (!config || typeof config !== "object" || Array.isArray(config)) process.exit(2);
+if (typeof config.webuiPassword !== "string" || !config.webuiPassword) {
+  config.webuiPassword = require("node:crypto").randomBytes(24).toString("base64url");
+  fs.mkdirSync(path.dirname(configFile), { recursive: true });
+  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+}
+try { fs.chmodSync(configFile, 0o600); } catch {}
+fs.writeFileSync(passwordFile, config.webuiPassword + "\n");
+try { fs.chmodSync(passwordFile, 0o600); } catch {}
+process.stdout.write(config.webuiPassword);
+' "$CONFIG_FILE" "$PASSWORD_FILE")"; then
+    # Do not export the generated value: config.json is authoritative, so a
+    # password changed in the dashboard persists across restarts.
+    unset WEBUI_PASSWORD
+    echo "[antigravity-proxy] WebUI password is stored in $PASSWORD_FILE"
+  else
+    WEBUI_PASSWORD="$(as_claude node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url"))')"
+    export WEBUI_PASSWORD
+    echo "[antigravity-proxy] WARNING: $CONFIG_FILE is unreadable or invalid; using a temporary WebUI password for this boot" >&2
+  fi
+fi
 # Let the WebUI's Claude CLI tab read and write the mounted Claude config.
 export CLAUDE_CONFIG_PATH="${CLAUDE_CONFIG_PATH:-$HOME/.claude}"
+# Keep proxy state (including the saved WebUI password) private.
+umask 077
 cd /home/claude || exit 1
 if [ "$(id -u)" = "0" ]; then
   exec s6-setuidgid claude node /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js

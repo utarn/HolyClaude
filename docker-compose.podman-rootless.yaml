@@ -37,6 +37,8 @@ services:
       - PGID=1000
       #
       # The Antigravity dashboard (port 8080) treats Podman-published traffic as
-      # remote and returns 403 Forbidden unless a password is set. The UI asks
-      # for it once per browser. Use a strong, unique value.
+      # remote and needs a password. Leave this unset to auto-generate one per
+      # container, then read it with:
+      #   podman exec holyclaude cat /home/claude/.config/antigravity-proxy/webui-password
+      # Or override it with your own value:
       # - WEBUI_PASSWORD=choose-a-strong-password

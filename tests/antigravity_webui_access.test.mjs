@@ -17,11 +17,24 @@ function activePortLines(content) {
     .filter((line) => /^\s*-\s+"127\.0\.0\.1:[^"]+"/.test(line));
 }
 
-test('proxy accepts a WebUI password through the HolyClaude or upstream variable', () => {
-  assert.match(
-    proxyRun,
-    /export WEBUI_PASSWORD="\$\{HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD:-\$\{WEBUI_PASSWORD:-\}\}"/,
-  );
+test('proxy accepts an explicit password or generates a persisted default', () => {
+  assert.match(proxyRun, /HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD/);
+  assert.match(proxyRun, /elif \[ -n "\$\{WEBUI_PASSWORD:-\}" \]; then/);
+  assert.match(proxyRun, /CONFIG_FILE="\$CONFIG_DIR\/config\.json"/);
+  assert.match(proxyRun, /PASSWORD_FILE="\$CONFIG_DIR\/webui-password"/);
+  assert.match(proxyRun, /randomBytes\(24\)\.toString\("base64url"\)/);
+  assert.match(proxyRun, /fs\.chmodSync\(passwordFile, 0o600\)/);
+  assert.match(proxyRun, /unset WEBUI_PASSWORD/);
+});
+
+test('every compose profile documents the generated password location', () => {
+  for (const [name, content] of [
+    ['docker-compose.yaml', quickCompose],
+    ['docker-compose.full.yaml', fullCompose],
+    ['docker-compose.podman-rootless.yaml', podmanCompose],
+  ]) {
+    assert.match(content, /webui-password/, `${name} must document the generated password path`);
+  }
 });
 
 test('every compose profile publishes the Antigravity OAuth callback on loopback', () => {
@@ -54,8 +67,10 @@ test('product facts declare the OAuth callback port', () => {
 test('documentation explains the Docker WebUI password and OAuth callback', () => {
   for (const documentation of [readme, configuration]) {
     assert.match(documentation, /WEBUI_PASSWORD/);
+    assert.match(documentation, /webui-password/);
     assert.match(documentation, /51121/);
   }
   assert.match(troubleshooting, /Forbidden: set a WebUI password/);
+  assert.match(troubleshooting, /webui-password/);
   assert.match(troubleshooting, /51121/);
 });

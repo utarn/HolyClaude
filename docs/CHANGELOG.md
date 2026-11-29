@@ -15,7 +15,7 @@
 
 ### Fixed
 
-- The Antigravity dashboard now receives a configurable WebUI password (`WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD`). Docker-published traffic arrives from the bridge gateway, so the proxy previously rejected the dashboard and Add Account flow with `403 Forbidden`.
+- The Antigravity dashboard now works through Docker without a manual password. When `WEBUI_PASSWORD` or `HOLYCLAUDE_ANTIGRAVITY_WEBUI_PASSWORD` is unset, the s6 service generates a per-container password, stores it in the persisted proxy config, and writes it to `~/.config/antigravity-proxy/webui-password`. Docker-published traffic arrives from the bridge gateway, so the proxy previously rejected the dashboard and Add Account flow with `403 Forbidden`.
 - Every compose profile publishes the Google OAuth callback on `127.0.0.1:51121:51121`, so the dashboard's account popup can complete instead of timing out after Google consent.
 
 ## [1.7.0] - 11/16/2026
