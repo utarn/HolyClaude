@@ -26,6 +26,8 @@ The image itself is built with multiple Dockerfile stages: a Go builder compiles
 │    └── exec /init (s6-overlay)                   │
 │                                                  │
 │  s6-overlay (PID 1)                              │
+│    ├── antigravity-proxy (longrun)               │
+│    │     └── node .../src/index.js (:8080)       │
 │    ├── cloudcli (longrun)                        │
 │    │     └── cloudcli --port 3001                │
 │    ├── persist-claude-json (longrun)             │
@@ -96,7 +98,7 @@ Runs once on first container start. Creates the sentinel file so it doesn't re-r
 
 #### Important: Service environment
 
-The CloudCLI service uses `#!/command/with-contenv sh`, so Docker Compose environment variables are available to the run script. The script sets `HOME` and `WORKSPACES_ROOT`, points `CLAUDE_CLI_PATH` at the bypass wrapper, preserves any caller-supplied `NODE_OPTIONS`, and appends `--no-deprecation` before dropping to the `claude` user.
+The CloudCLI and Antigravity proxy services use `#!/command/with-contenv sh`, so Docker Compose environment variables are available to the run scripts. The CloudCLI script sets `HOME` and `WORKSPACES_ROOT`, points `CLAUDE_CLI_PATH` at the bypass wrapper, preserves any caller-supplied `NODE_OPTIONS`, and appends `--no-deprecation` before dropping to the `claude` user. The proxy script sets `HOME`, `HOST`, `PORT`, and `CLAUDE_CONFIG_PATH`.
 
 ### CloudCLI Service
 
@@ -118,6 +120,27 @@ exec cloudcli --port 3001
 - Points the SDK runtime at `/home/claude/.local/bin/claude`, the wrapper that prepends `--dangerously-skip-permissions`; terminal sessions find the same wrapper on `PATH`
 - `NODE_OPTIONS` preserves the Compose or caller value and adds `--no-deprecation` to suppress noisy warnings
 - Managed as a `longrun` service — auto-restarts on crash
+
+### Antigravity Claude Proxy Service
+
+```sh
+#!/command/with-contenv sh
+export HOME=/home/claude
+export PORT="${HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT:-8080}"
+export HOST=0.0.0.0
+export CLAUDE_CONFIG_PATH="${CLAUDE_CONFIG_PATH:-$HOME/.claude}"
+if [ "$(id -u)" = "0" ]; then
+  exec s6-setuidgid claude node /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js
+fi
+exec node /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js
+```
+
+- Installed in both variants from the checksum-pinned `antigravity-claude-proxy` npm tarball
+- Serves an Anthropic-compatible API and its account dashboard on container port `8080`, mapped to `127.0.0.1:8080` on the host by default
+- Runs as the `claude` user and reads/writes `~/.config/antigravity-proxy`, which `prepare-cli-persistence.sh` links into `~/.claude/.config/antigravity-proxy`
+- `HOST` stays on `0.0.0.0` so Docker's port mapping can reach it; the host-side Compose binding keeps it on localhost
+- The shipped `settings.json` points Claude Code at `http://localhost:8080` with the placeholder token `1234`
+- Managed as a `longrun` service — auto-restarts on crash, and a Google account must be linked at the dashboard before requests succeed
 
 ### Claude Session Persistence Service
 

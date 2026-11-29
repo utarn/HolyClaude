@@ -212,11 +212,12 @@ export function validateProductFacts(facts, schema) {
     || facts.licenses.thirdPartyNotices !== 'https://github.com/CoderLuii/HolyClaude/blob/master/THIRD-PARTY-NOTICES') {
     throw new Error('product facts: license links are incorrect');
   }
-  if (!sameMembers(facts.ports.map((port) => port.id), ['cloudcli', 'codex-auth-callback', 'ssh', 'mosh'])) {
+  if (!sameMembers(facts.ports.map((port) => port.id), ['cloudcli', 'antigravity-proxy', 'codex-auth-callback', 'ssh', 'mosh'])) {
     throw new Error('product facts: unexpected port inventory');
   }
   const expectedPorts = new Map([
     ['cloudcli', { protocol: 'tcp', start: 3001, end: 3001, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
+    ['antigravity-proxy', { protocol: 'tcp', start: 8080, end: 8080, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['codex-auth-callback', { protocol: 'tcp', start: 1455, end: 1455, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
     ['ssh', { protocol: 'tcp', start: 22, end: 22, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
     ['mosh', { protocol: 'udp', start: 60000, end: 60010, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
@@ -238,6 +239,7 @@ export function validateProductFacts(facts, schema) {
     'web-terminal-plugin',
     'apprise-notifications',
     'multi-arch',
+    'antigravity-proxy',
   ])) {
     throw new Error('product facts: unexpected feature inventory');
   }
@@ -387,7 +389,10 @@ export function verifyProductSources(facts, root) {
   }
 
   requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:3001:3001"/m, 'CloudCLI port does not match Compose');
+  requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:8080:8080"/m, 'antigravity-proxy port does not match Compose');
   requireMatch(activeComposeFiles[1], /^\s*-\s*"127\.0\.0\.1:\$\{HOLYCLAUDE_HOST_PORT:-3001\}:3001"/m, 'CloudCLI port does not match full Compose');
+  requireMatch(activeComposeFiles[1], /^\s*-\s*"127\.0\.0\.1:\$\{HOLYCLAUDE_ANTIGRAVITY_PORT:-8080\}:8080"/m, 'antigravity-proxy port does not match full Compose');
+  requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:8080:8080"/m, 'antigravity-proxy port does not match rootless Podman Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:1455:1455"/m, 'codex-auth-callback port does not match full Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:2222:22"/m, 'ssh port does not match full Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:60000-60010:60000-60010\/udp"/m, 'mosh port does not match full Compose');
@@ -414,6 +419,9 @@ export function verifyProductSources(facts, root) {
     'web-terminal-plugin': dockerfile.includes('cloudcli-plugin-terminal.git'),
     'apprise-notifications': dockerfile.includes('patch-cloudcli-apprise-notifications.mjs'),
     'multi-arch': workflow.includes('arch: amd64') && workflow.includes('arch: arm64'),
+    'antigravity-proxy': dockerfile.includes('/usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js')
+      && existsSync(join(root, 's6-overlay/s6-rc.d/antigravity-proxy/run'))
+      && settings.includes('"ANTHROPIC_BASE_URL": "http://localhost:8080"'),
   };
   for (const feature of facts.features) {
     if (!featureAnchors[feature.id]) throw new Error(`${feature.id} is not anchored in repository sources`);

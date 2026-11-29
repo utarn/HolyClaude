@@ -373,6 +373,15 @@ if [ "$MANAGE_GH" = "1" ]; then
         "GitHub CLI configuration"
 fi
 
+# The Antigravity proxy reads its config, accounts, and usage history from
+# ~/.config/antigravity-proxy (it does not honor XDG_CONFIG_HOME), so keep that
+# state on the durable .claude mount.
+preflight_path \
+    "$DEFAULT_XDG/antigravity-proxy" \
+    "$DURABLE_ROOT/.config/antigravity-proxy" \
+    directory \
+    "Antigravity proxy configuration"
+
 preflight_path "$CLAUDE_HOME/.bash_aliases" "$DURABLE_ROOT/.bash_aliases" file "Bash aliases"
 
 if [ "$PREFLIGHT_ONLY" = "1" ]; then
@@ -415,6 +424,16 @@ if [ "$MANAGE_GH" = "1" ]; then
     if [ "$PATH_MANAGED" = "1" ]; then
         verify_directory_writable "$DEFAULT_XDG/gh"
     fi
+fi
+
+prepare_path \
+    "$DEFAULT_XDG/antigravity-proxy" \
+    "$DURABLE_ROOT/.config/antigravity-proxy" \
+    directory \
+    "Antigravity proxy configuration" \
+    accounts.json
+if [ "$PATH_MANAGED" = "1" ]; then
+    verify_directory_writable "$DEFAULT_XDG/antigravity-proxy"
 fi
 
 if [ "$GIT_MANAGED" = "1" ]; then

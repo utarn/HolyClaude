@@ -131,6 +131,15 @@
       "defaultBinding": "127.0.0.1"
     },
     {
+      "id": "antigravity-proxy",
+      "label": "Antigravity Claude proxy API and dashboard",
+      "protocol": "tcp",
+      "start": 8080,
+      "end": 8080,
+      "publishedByDefault": true,
+      "defaultBinding": "127.0.0.1"
+    },
+    {
       "id": "codex-auth-callback",
       "label": "Codex authentication callback",
       "protocol": "tcp",
@@ -218,6 +227,10 @@
     },
     {
       "id": "multi-arch",
+      "enabled": true
+    },
+    {
+      "id": "antigravity-proxy",
       "enabled": true
     }
   ],

@@ -26,6 +26,7 @@ services:
       - seccomp=unconfined  # Current browser profile for this release; hardening is separate
     ports:
       - "127.0.0.1:3001:3001"
+      - "127.0.0.1:8080:8080"  # Antigravity Claude proxy API + dashboard
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace
@@ -45,6 +46,8 @@ That's it. Open your browser, sign in, start building.
 🤖 **9 AI CLIs** — Claude Code 2.1.325, Gemini CLI 0.68.0, OpenAI Codex 0.169.0, Cursor `2026.09.15-d2fe57e`, TaskMaster AI 0.43.1, Junie 4011.1, OpenCode 1.19.5, Pi Coding Agent 0.85.1, Antigravity CLI 1.5.19
 
 🌐 **CloudCLI Web UI** — Access your AI coding agents from your Docker host at `127.0.0.1:3001`
+
+🛰️ **Antigravity Claude Proxy** — Anthropic-compatible API and account dashboard at `127.0.0.1:8080`; the shipped Claude settings point at it, and Google accounts are linked from the dashboard
 
 🖥️ **Headless Browser** — Debian Chromium 156.0.8078 + Xvfb + Node Playwright 1.64.1 + Python Playwright 1.64.1, pinned at build time for screenshots, testing, and automation
 

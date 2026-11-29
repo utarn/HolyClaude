@@ -5,7 +5,9 @@
 ### Changed
 
 - Claude Code now accepts bypass permissions everywhere: the shipped `settings.json` uses `permissions.defaultMode: bypassPermissions`, and a `claude` wrapper prepends `--dangerously-skip-permissions` for CloudCLI terminals, CloudCLI SDK chats, and SSH shells. `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` opts out.
-- Replaced the default Claude settings with the HolyClaude provider endpoint (`ANTHROPIC_BASE_URL`), DeepSeek model aliases, connector/bundled-skill disabling, thinking/effort defaults, and the documented notification hooks. `ANTHROPIC_AUTH_TOKEN` ships empty.
+- Replaced the default Claude settings with the local Antigravity proxy endpoint (`http://localhost:8080`), the placeholder token `1234`, Gemini 4 Neon model aliases (opus → `gemini-4-neon-xhigh`, sonnet → `gemini-4-neon-high`, haiku → `gemini-4-neon-medium`), connector/bundled-skill disabling, thinking/effort defaults, and the documented notification hooks.
+- Added `antigravity-claude-proxy` 3.2.0 to both variants from a checksum-pinned npm tarball, started automatically by s6 on container port `8080`. Compose publishes it as `127.0.0.1:8080` by default.
+- Persisted Antigravity proxy accounts, config, and usage history by linking `~/.config/antigravity-proxy` into the durable `.claude` mount.
 - Added the Antigravity CLI (`agy` 1.5.19) to the full image.
 - Added a pinned `utarn/engineer-skills` copy and boot-time installation into the Claude, Codex/agents, Gemini, Antigravity, Cursor, and Copilot skill directories. `HOLYCLAUDE_ENGINEER_SKILLS=off` skips the copies.
 - Mounted `.claude` directories and `CLAUDE_CONFIG_DIR` paths now receive the default `settings.json` on every boot when the file is missing, instead of only on first boot.

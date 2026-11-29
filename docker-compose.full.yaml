@@ -21,6 +21,7 @@ services:
     #   - "host.docker.internal:host-gateway"  # Linux: let the container reach services on the Docker host (e.g., Ollama)
     ports:
       - "127.0.0.1:${HOLYCLAUDE_HOST_PORT:-3001}:3001"   # CloudCLI web UI, localhost only
+      - "127.0.0.1:${HOLYCLAUDE_ANTIGRAVITY_PORT:-8080}:8080"  # Antigravity Claude proxy API + dashboard, localhost only
       # --- Uncomment ports as needed ---
       # - "127.0.0.1:3000:3000"  # Dev server (Next.js, Express)
       # - "127.0.0.1:4321:4321"  # Astro dev

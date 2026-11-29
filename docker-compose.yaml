@@ -19,6 +19,7 @@ services:
       - seccomp=unconfined  # Current browser profile for this release; hardening is separate
     ports:
       - "127.0.0.1:3001:3001"     # CloudCLI web UI, localhost only
+      - "127.0.0.1:8080:8080"     # Antigravity Claude proxy API + dashboard, localhost only
     volumes:
       - ./data/claude:/home/claude/.claude
       - ./workspace:/workspace

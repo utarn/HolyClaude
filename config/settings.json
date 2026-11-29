@@ -1,11 +1,11 @@
 {
   "env": {
-    "ANTHROPIC_AUTH_TOKEN": "",
-    "ANTHROPIC_BASE_URL": "https://coding.scigrad.com",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-latest[1m]",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_AUTH_TOKEN": "1234",
+    "ANTHROPIC_BASE_URL": "http://localhost:8080",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "gemini-4-neon-medium",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "gemini-4-neon-high",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "gemini-4-neon-xhigh",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "gemini-4-neon-high",
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "true",
     "API_TIMEOUT_MS": "3000000"
@@ -15,7 +15,7 @@
   },
   "disableClaudeAiConnectors": true,
   "disableBundledSkills": true,
-  "model": "sonnet",
+  "model": "opus",
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "hooks": {

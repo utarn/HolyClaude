@@ -89,6 +89,9 @@ ARG ANTIGRAVITY_CLI_VERSION=1.5.19
 ARG ANTIGRAVITY_CLI_BUILD=1.5.19-4821414830800896
 ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_AMD64=8160da6ceef2b7b62bb4a630b54b3fb4ee5283377509230736880c4ba4815e848a25cf346954a98134b647eb2f5d34e0364e77fbf74367ffd7dc29c525ddd82d
 ARG ANTIGRAVITY_CLI_ARCHIVE_SHA512_ARM64=eeecedfc2a63af281e245d73bb69f949a17c6d3ebcd3d023220056ddcc05e204a00d1d0ea77f68741b2fc15a1f66f740bc0e3bf800d734721c60938e61653010
+ARG ANTIGRAVITY_PROXY_VERSION=3.2.0
+ARG ANTIGRAVITY_PROXY_ARCHIVE_SHA256=204e7acc528c0f09f73599a25ee7e7e9d066a073e55c6e10772d6573cb81f2da
+ARG ANTIGRAVITY_PROXY_NPM_INTEGRITY=sha512-3jSqeF9e5t8e3AiIpBK2pE/QHH0Ad/ta9P/kVqJ/o2Ro+2z5ejoNOr7iua80iA2hnXQG0FddkQoCTBlHihqsmw==
 ARG ENGINEER_SKILLS_REPOSITORY=https://github.com/utarn/engineer-skills.git
 ARG ENGINEER_SKILLS_COMMIT=5d4b54a5ad4dcf481b3981bcbb0123cfc99a21f3
 ARG ENGINEER_SKILLS_VERSION=1.8.3
@@ -578,6 +581,23 @@ RUN if [ "$VARIANT" = "full" ]; then \
     fi
 USER root
 
+# ---------- Antigravity Claude Proxy (both variants) ----------
+# Anthropic-compatible proxy backed by Antigravity Cloud Code. Installed from the
+# pinned npm tarball, verified by SHA-256 and npm integrity, and started by s6.
+RUN set -eux; \
+    ANTIGRAVITY_PROXY_TARBALL="/tmp/antigravity-claude-proxy-${ANTIGRAVITY_PROXY_VERSION}.tgz"; \
+    curl --disable --retry 8 --retry-all-errors --retry-max-time 300 --remove-on-error --connect-timeout 15 --max-time 300 -fsSL -o "$ANTIGRAVITY_PROXY_TARBALL" \
+      "https://registry.npmjs.org/antigravity-claude-proxy/-/antigravity-claude-proxy-${ANTIGRAVITY_PROXY_VERSION}.tgz" && \
+    echo "$ANTIGRAVITY_PROXY_ARCHIVE_SHA256  $ANTIGRAVITY_PROXY_TARBALL" | sha256sum -c - && \
+    test "sha512-$(openssl dgst -sha512 -binary "$ANTIGRAVITY_PROXY_TARBALL" | openssl base64 -A)" = "$ANTIGRAVITY_PROXY_NPM_INTEGRITY" && \
+    npm i -g --allow-scripts=better-sqlite3 "$ANTIGRAVITY_PROXY_TARBALL" && \
+    test "$(node -p "require('/usr/local/lib/node_modules/antigravity-claude-proxy/package.json').version")" = "$ANTIGRAVITY_PROXY_VERSION" && \
+    node -e "const Database = require('/usr/local/lib/node_modules/antigravity-claude-proxy/node_modules/better-sqlite3'); const db = new Database(':memory:'); db.exec('create table probe (value text)'); db.close();" && \
+    test -f /usr/local/lib/node_modules/antigravity-claude-proxy/public/css/style.css && \
+    test -f /usr/local/lib/node_modules/antigravity-claude-proxy/src/index.js && \
+    antigravity-claude-proxy --help >/dev/null && \
+    rm -f "$ANTIGRAVITY_PROXY_TARBALL"
+
 # ---------- engineer-skills (pinned) ----------
 RUN set -eux; \
     rm -rf /tmp/engineer-skills /usr/local/share/holyclaude/engineer-skills; \
@@ -948,13 +968,17 @@ COPY s6-overlay/s6-rc.d/xvfb/type /etc/s6-overlay/s6-rc.d/xvfb/type
 COPY s6-overlay/s6-rc.d/xvfb/run /etc/s6-overlay/s6-rc.d/xvfb/run
 COPY s6-overlay/s6-rc.d/sshd/type /etc/s6-overlay/s6-rc.d/sshd/type
 COPY s6-overlay/s6-rc.d/sshd/run /etc/s6-overlay/s6-rc.d/sshd/run
+COPY s6-overlay/s6-rc.d/antigravity-proxy/type /etc/s6-overlay/s6-rc.d/antigravity-proxy/type
+COPY s6-overlay/s6-rc.d/antigravity-proxy/run /etc/s6-overlay/s6-rc.d/antigravity-proxy/run
 RUN chmod +x /etc/s6-overlay/s6-rc.d/cloudcli/run \
     /etc/s6-overlay/s6-rc.d/persist-claude-json/run \
     /etc/s6-overlay/s6-rc.d/xvfb/run \
-    /etc/s6-overlay/s6-rc.d/sshd/run && \
+    /etc/s6-overlay/s6-rc.d/sshd/run \
+    /etc/s6-overlay/s6-rc.d/antigravity-proxy/run && \
     touch /etc/s6-overlay/user-bundles.d/user/contents.d/cloudcli && \
     touch /etc/s6-overlay/user-bundles.d/user/contents.d/persist-claude-json && \
-    touch /etc/s6-overlay/user-bundles.d/user/contents.d/xvfb
+    touch /etc/s6-overlay/user-bundles.d/user/contents.d/xvfb && \
+    touch /etc/s6-overlay/user-bundles.d/user/contents.d/antigravity-proxy
 
 # ---------- Working directory ----------
 WORKDIR /workspace

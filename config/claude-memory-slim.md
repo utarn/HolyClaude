@@ -26,10 +26,11 @@ Python includes `pytest`, `pytest-asyncio`, `flake8`, `aiomqtt`, and `aiohttp`. 
 | Service | What it does | Port |
 |---------|-------------|------|
 | **CloudCLI** | Web UI for Claude Code | `3001` |
+| **Antigravity Claude proxy** | Anthropic-compatible API and account dashboard used by the shipped Claude settings | `8080` |
 | **Xvfb** | Virtual display for headless Chromium | `:99` (internal) |
 | **sshd** | Optional key-only SSH login as `claude` | `22` when `HOLYCLAUDE_SSH_ENABLE=true` |
 
-CloudCLI, Xvfb, Claude session sync, and optional sshd are managed by s6-overlay.
+CloudCLI, the Antigravity Claude proxy, Xvfb, Claude session sync, and optional sshd are managed by s6-overlay.
 
 ## Node.js & npm (v26)
 

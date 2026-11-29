@@ -58,19 +58,19 @@ function installSkills(home, source, env = {}) {
 }
 
 test('ships the requested Claude settings with bypass permissions', () => {
-  assert.equal(settings.env.ANTHROPIC_AUTH_TOKEN, '');
-  assert.equal(settings.env.ANTHROPIC_BASE_URL, 'https://coding.scigrad.com');
-  assert.equal(settings.env.ANTHROPIC_DEFAULT_SONNET_MODEL, 'deepseek-latest[1m]');
-  assert.equal(settings.env.ANTHROPIC_DEFAULT_OPUS_MODEL, 'deepseek-latest[1m]');
-  assert.equal(settings.env.ANTHROPIC_DEFAULT_HAIKU_MODEL, 'deepseek-latest[1m]');
-  assert.equal(settings.env.CLAUDE_CODE_SUBAGENT_MODEL, 'deepseek-latest[1m]');
+  assert.equal(settings.env.ANTHROPIC_AUTH_TOKEN, '1234');
+  assert.equal(settings.env.ANTHROPIC_BASE_URL, 'http://localhost:8080');
+  assert.equal(settings.env.ANTHROPIC_DEFAULT_SONNET_MODEL, 'gemini-4-neon-high');
+  assert.equal(settings.env.ANTHROPIC_DEFAULT_OPUS_MODEL, 'gemini-4-neon-xhigh');
+  assert.equal(settings.env.ANTHROPIC_DEFAULT_HAIKU_MODEL, 'gemini-4-neon-medium');
+  assert.equal(settings.env.CLAUDE_CODE_SUBAGENT_MODEL, 'gemini-4-neon-high');
   assert.equal(settings.env.DISABLE_AUTOUPDATER, '1');
   assert.equal(settings.env.CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT, 'true');
   assert.equal(settings.env.API_TIMEOUT_MS, '3000000');
   assert.equal(settings.permissions.defaultMode, 'bypassPermissions');
   assert.equal(settings.disableClaudeAiConnectors, true);
   assert.equal(settings.disableBundledSkills, true);
-  assert.equal(settings.model, 'sonnet');
+  assert.equal(settings.model, 'opus');
   assert.equal(settings.alwaysThinkingEnabled, true);
   assert.equal(settings.effortLevel, 'high');
   assert.equal(settings.skipDangerousModePermissionPrompt, true);
@@ -224,4 +224,38 @@ test('install-engineer-skills copies promoted skills to every agent and keeps ed
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('ships the Antigravity Claude proxy as a pinned, auto-started service', () => {
+  const proxyRun = readFileSync('s6-overlay/s6-rc.d/antigravity-proxy/run', 'utf8');
+  const persistence = readFileSync('scripts/prepare-cli-persistence.sh', 'utf8');
+  const fullCompose = readFileSync('docker-compose.full.yaml', 'utf8');
+  const compose = readFileSync('docker-compose.yaml', 'utf8');
+  const podmanCompose = readFileSync('docker-compose.podman-rootless.yaml', 'utf8');
+
+  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_VERSION=3\.2\.0/);
+  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_ARCHIVE_SHA256=204e7acc528c0f09f73599a25ee7e7e9d066a073e55c6e10772d6573cb81f2da/);
+  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_NPM_INTEGRITY=sha512-3jSqeF9e5t8e3AiIpBK2pE/);
+  assert.match(dockerfile, /antigravity-claude-proxy-\$\{ANTIGRAVITY_PROXY_VERSION\}\.tgz/);
+  assert.match(dockerfile, /echo "\$ANTIGRAVITY_PROXY_ARCHIVE_SHA256  \$ANTIGRAVITY_PROXY_TARBALL" \| sha256sum -c -/);
+  assert.match(dockerfile, /npm i -g --allow-scripts=better-sqlite3 "\$ANTIGRAVITY_PROXY_TARBALL"/);
+  assert.match(dockerfile, /antigravity-claude-proxy\/src\/index\.js/);
+  assert.match(dockerfile, /COPY s6-overlay\/s6-rc\.d\/antigravity-proxy\/run/);
+  assert.match(dockerfile, /user-bundles\.d\/user\/contents\.d\/antigravity-proxy/);
+
+  assert.match(proxyRun, /export PORT="\$\{HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT:-8080\}"/);
+  assert.match(proxyRun, /export HOST=0\.0\.0\.0/);
+  assert.match(proxyRun, /exec s6-setuidgid claude node \/usr\/local\/lib\/node_modules\/antigravity-claude-proxy\/src\/index\.js/);
+
+  assert.match(fullCompose, /127\.0\.0\.1:\$\{HOLYCLAUDE_ANTIGRAVITY_PORT:-8080\}:8080/);
+  assert.match(compose, /127\.0\.0\.1:8080:8080/);
+  assert.match(podmanCompose, /127\.0\.0\.1:8080:8080/);
+
+  assert.match(persistence, /"\$DEFAULT_XDG\/antigravity-proxy"/);
+  assert.match(persistence, /"\$DURABLE_ROOT\/\.config\/antigravity-proxy"/);
+  assert.match(persistence, /accounts\.json/);
+  assert.match(immutable, /name: Antigravity Claude Proxy\r?\n    version: 3\.2\.0/);
+  assert.match(notices, /antigravity-claude-proxy 3\.2\.0: MIT/);
+  assert.match(readme, /http:\/\/localhost:8080/);
+  assert.match(configuration, /HOLYCLAUDE_ANTIGRAVITY_PORT/);
 });

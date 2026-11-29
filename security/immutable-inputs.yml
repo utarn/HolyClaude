@@ -244,6 +244,13 @@ release-assets:
     verification: npm registry tarball integrity and committed SHA-256
     verification-mode: committed-hash
     status: updated
+  - name: Antigravity Claude Proxy
+    version: 3.2.0
+    archive-sha256: 204e7acc528c0f09f73599a25ee7e7e9d066a073e55c6e10772d6573cb81f2da
+    npm-integrity: "sha512-3jSqeF9e5t8e3AiIpBK2pE/QHH0Ad/ta9P/kVqJ/o2Ro+2z5ejoNOr7iua80iA2hnXQG0FddkQoCTBlHihqsmw=="
+    verification: npm registry tarball integrity and committed SHA-256
+    verification-mode: committed-hash
+    status: added
   - name: OpenAI Codex CLI
     version: 0.169.0
     archive-sha256: 5928066ef039439ee241552ef071434925a9c4471ed579bb72caabc6e4a02280

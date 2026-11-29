@@ -25,6 +25,7 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `HOLYCLAUDE_HOST_PORT` | `3001` | Localhost port mapped to container port `3001` |
+| `HOLYCLAUDE_ANTIGRAVITY_PORT` | `8080` | Localhost port mapped to the Antigravity Claude proxy on container port `8080` |
 | `HOLYCLAUDE_HOST_CLAUDE_DIR` | `./data/claude` | Host path bind-mounted to `/home/claude/.claude` |
 | `HOLYCLAUDE_HOST_WORKSPACE_DIR` | `./workspace` | Host path bind-mounted to `/workspace` |
 
@@ -42,6 +43,7 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 |----------|---------|-------------|
 | `NODE_OPTIONS` | Full Compose: `--max-old-space-size=4096` | Optional Node.js heap limit. The quick Compose file and raw image do not set a heap-size default. |
 | `HOLYCLAUDE_BASE_PATH` | *(unset)* | Optional web UI subpath such as `/holyclaude`. Use this only when a reverse proxy mounts HolyClaude below a path. No trailing slash. |
+| `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` | `8080` | Container-side Antigravity Claude proxy port. Change the Compose mapping and `ANTHROPIC_BASE_URL` together if you override it. |
 
 ### Web UI Base Path
 
@@ -296,6 +298,7 @@ Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and
 | `/home/claude/.gitconfig` | `./data/claude/.gitconfig` | Migrated and symlinked unless `GIT_CONFIG_GLOBAL` overrides it |
 | `/home/claude/.config/git` | `./data/claude/.config/git` | Migrated and symlinked unless Git or XDG overrides it |
 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | Migrated and symlinked unless `GH_CONFIG_DIR` or XDG overrides it; may contain a token |
+| `/home/claude/.config/antigravity-proxy` | `./data/claude/.config/antigravity-proxy` | Migrated and symlinked; holds the Antigravity proxy config, Google account OAuth data, and usage history |
 | `/home/claude/.cloudcli` | `cloudcli-data` named volume | Optional CloudCLI account database persistence on Docker-local storage; do not place SQLite state on SMB, NFS, or a NAS share |
 | `/workspace` | `./workspace` | Bind mount for projects and working files |
 | `/home/claude/.local` | None | Application files are image-owned and replaced by image upgrades |
@@ -338,6 +341,7 @@ If you opt in, put its configuration and data beneath a persistent directory, su
 | `CLAUDE.md` | Claude's global memory — customize with your preferences |
 | `.credentials.json` | Anthropic API authentication (auto-created) |
 | `.codex/config.toml` | Raw Codex CLI config, created on first boot if missing |
+| `.config/antigravity-proxy/` | Antigravity proxy config, linked Google accounts, and usage history |
 | `.holyclaude-bootstrapped` | Sentinel file — delete to re-run first-boot setup |
 
 ---
@@ -347,6 +351,7 @@ If you opt in, put its configuration and data beneath a persistent directory, su
 | Port | Service | Default State |
 |------|---------|--------------|
 | `127.0.0.1:3001` | CloudCLI web UI | Exposed on the Docker host only |
+| `127.0.0.1:8080` | Antigravity Claude proxy API and dashboard | Exposed on the Docker host only |
 | `127.0.0.1:2222 -> 22` | Optional SSH | Commented out |
 | `127.0.0.1:60000-60010/udp` | Optional Mosh UDP range | Commented out |
 | `3000` | Dev server (Next.js, Express) | Commented out |
@@ -393,12 +398,12 @@ The default `settings.json` at `~/.claude/settings.json`:
 ```json
 {
   "env": {
-    "ANTHROPIC_AUTH_TOKEN": "",
-    "ANTHROPIC_BASE_URL": "https://coding.scigrad.com",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-latest[1m]",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_AUTH_TOKEN": "1234",
+    "ANTHROPIC_BASE_URL": "http://localhost:8080",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "gemini-4-neon-medium",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "gemini-4-neon-high",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "gemini-4-neon-xhigh",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "gemini-4-neon-high",
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "true",
     "API_TIMEOUT_MS": "3000000"
@@ -406,14 +411,18 @@ The default `settings.json` at `~/.claude/settings.json`:
   "permissions": { "defaultMode": "bypassPermissions" },
   "disableClaudeAiConnectors": true,
   "disableBundledSkills": true,
-  "model": "sonnet",
+  "model": "opus",
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "skipDangerousModePermissionPrompt": true
 }
 ```
 
-`ANTHROPIC_AUTH_TOKEN` is empty in the image by design. Set it to the token for the configured `ANTHROPIC_BASE_URL`, or change the endpoint to a provider you control. Settings `env` values overwrite shell and Compose environment variables, so edit these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. When `CLAUDE_CONFIG_DIR` is set, the same defaults are created at `$CLAUDE_CONFIG_DIR/settings.json`. The file is only created when missing; HolyClaude never overwrites an existing settings file.
+`ANTHROPIC_BASE_URL` points at the Antigravity Claude proxy on container port `8080`, and `ANTHROPIC_AUTH_TOKEN` is the placeholder `1234` that the proxy accepts. Neither value is a real Anthropic credential. Link a Google account at `http://localhost:8080` before using Claude Code; until then, proxy requests fail. To use Anthropic or another provider instead, change the endpoint, model ids, and auth token. Settings `env` values overwrite shell and Compose environment variables, so edit these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. When `CLAUDE_CONFIG_DIR` is set, the same defaults are created at `$CLAUDE_CONFIG_DIR/settings.json`. The file is only created when missing; HolyClaude never overwrites an existing settings file.
+
+### Antigravity Claude Proxy
+
+The image installs `antigravity-claude-proxy` 3.2.0 from a checksum-pinned npm tarball in both variants. Its s6 longrun service listens on container port `8080` and stores accounts, configuration, and usage history in `~/.config/antigravity-proxy`, linked to the durable `.claude` mount. Add Google accounts from the dashboard at `http://localhost:8080` (use manual authorization on headless hosts), then verify with `curl http://localhost:8080/health`. The upstream project warns that Google has banned accounts connected to this proxy; use a secondary account. Set `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` only if you also update the Compose mapping and `ANTHROPIC_BASE_URL`.
 
 ### Permission Modes
 

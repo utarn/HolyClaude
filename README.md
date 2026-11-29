@@ -289,6 +289,7 @@ services:
       - seccomp=unconfined                 # Current browser profile for this release; hardening is separate
     ports:
       - "127.0.0.1:3001:3001"              # CloudCLI web UI, localhost only
+      - "127.0.0.1:8080:8080"              # Antigravity Claude proxy API + dashboard, localhost only
     volumes:
       #
       # ./data/claude — Your settings, credentials, API keys, and Claude's memory.
@@ -355,6 +356,12 @@ services:
       # Override the host-side port from `.env` if 3001 is already in use.
       #
       - "127.0.0.1:${HOLYCLAUDE_HOST_PORT:-3001}:3001"
+      #
+      # Antigravity Claude proxy — Anthropic-compatible API and account dashboard.
+      # Claude Code's shipped settings point at this port. Override the host side
+      # with HOLYCLAUDE_ANTIGRAVITY_PORT if 8080 is already in use.
+      #
+      - "127.0.0.1:${HOLYCLAUDE_ANTIGRAVITY_PORT:-8080}:8080"
       #
       # Dev server ports — uncomment as needed.
       # These let you access dev servers running inside the container from your host browser.
@@ -514,6 +521,7 @@ The complete reference. Every variable, what it defaults to, what it does.
 | `PGID` | `1000` | Container group ID for Docker-style UID/GID remapping |
 | `NODE_OPTIONS` | Full Compose: `--max-old-space-size=4096` | Optional Node.js heap limit. The quick Compose file and raw image do not set a heap-size default. |
 | `HOLYCLAUDE_BASE_PATH` | *(unset)* | Optional web UI subpath such as `/holyclaude` for Tailscale Serve `--set-path` or reverse proxies |
+| `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` | `8080` | Container-side Antigravity Claude proxy port; keep the Compose mapping and `ANTHROPIC_BASE_URL` in sync if you change it |
 | `GIT_USER_NAME` | `HolyClaude User` | Git commit author, seeded only when the persisted global config has no value |
 | `GIT_USER_EMAIL` | `noreply@holyclaude.local` | Git commit email, seeded only when the persisted global config has no value |
 | `CHOKIDAR_USEPOLLING` | *(unset)* | Set to `1` for SMB/CIFS — enables polling file watchers |
@@ -722,6 +730,57 @@ OpenCode is the full-image path for [OpenRouter](https://openrouter.ai/docs/cook
 
 ---
 
+## :satellite: Antigravity Claude Proxy
+
+HolyClaude ships [antigravity-claude-proxy](https://github.com/badrisnarayanan/antigravity-claude-proxy) 3.2.0 in both image variants. It exposes an Anthropic-compatible API on container port `8080`, translates requests to Antigravity Cloud Code using linked Google accounts, and serves its account dashboard on the same port. s6-overlay starts it on every boot and restarts it if it exits.
+
+The shipped `~/.claude/settings.json` already points Claude Code at it:
+
+```json
+"ANTHROPIC_BASE_URL": "http://localhost:8080",
+"ANTHROPIC_AUTH_TOKEN": "1234"
+```
+
+`1234` is a placeholder. The proxy accepts any non-empty token unless you set `apiKey` in its own config.
+
+### Link an account
+
+1. Open `http://localhost:8080` from the Docker host.
+2. Go to **Accounts** → **Add Account**.
+3. Complete Google OAuth. On a headless host, use the dashboard's manual authorization option: copy the URL, authorize on another machine, and paste the code back.
+
+Verify the proxy and its quota state:
+
+```bash
+curl http://localhost:8080/health
+curl "http://localhost:8080/account-limits?format=table"
+```
+
+Account state, config, and usage history live in `~/.config/antigravity-proxy`, which HolyClaude links to `./data/claude/.config/antigravity-proxy`, so they survive container recreation.
+
+> [!WARNING]
+> The upstream project warns that Google has banned accounts connected to this proxy. Use a secondary Google account, not your main one, and read the project's Terms of Service warning before linking it. Because the shipped default endpoint is the proxy, Claude Code fails until at least one account is linked. To use Anthropic or another provider instead, edit `ANTHROPIC_BASE_URL`, the model ids, and the auth token in `~/.claude/settings.json`.
+
+| Variable | Default | Behavior |
+|----------|---------|----------|
+| `HOLYCLAUDE_ANTIGRAVITY_PORT` | `8080` | Host-side Compose port mapped to container port `8080` |
+| `HOLYCLAUDE_ANTIGRAVITY_PROXY_PORT` | `8080` | Container-side proxy port read by the s6 service. If you change it, update the Compose mapping and `ANTHROPIC_BASE_URL` too. |
+
+Shipped model aliases:
+
+| Claude alias | Model id |
+|---|---|
+| opus (also the default `model`) | `gemini-4-neon-xhigh` |
+| sonnet | `gemini-4-neon-high` |
+| haiku | `gemini-4-neon-medium` |
+| subagent | `gemini-4-neon-high` |
+
+<p align="right">
+  <a href="#top">↑ back to top</a>
+</p>
+
+---
+
 ## :mag: Desloppify
 
 Desloppify ships in both images as the `desloppify` command. It is passive by default. HolyClaude does not run scans, create `.desloppify/`, edit `.gitignore`, or change your mounted workspace unless you run Desloppify yourself.
@@ -802,9 +861,11 @@ graph TB
         CP --> BS["bootstrap.sh\n(first boot only)"]
         EP --> S6["s6-overlay\n(PID 1)"]
         S6 --> CC["CloudCLI\n(:3001)"]
+        S6 --> AP["Antigravity Claude Proxy\n(:8080)"]
         S6 --> XV["Xvfb\n(:99)"]
         S6 -. optional .-> SSH["sshd\n(:22)"]
         CC --> CLAUDE["Claude Code CLI"]
+        CLAUDE -->|Anthropic API| AP
         CLAUDE --> TOOLS["Dev Tools\n(Node, Python, Git...)"]
         CLAUDE --> CHROME["Chromium\n(headless)"]
         XV -.-> CHROME
@@ -816,9 +877,11 @@ graph TB
     end
 
     USER["Browser"] -->|":3001"| CC
+    USER -->|":8080 dashboard"| AP
 
     style S6 fill:#2d3748,color:#fff
     style CC fill:#6366f1,color:#fff
+    style AP fill:#0ea5e9,color:#fff
     style CLAUDE fill:#f59e0b,color:#000
 ```
 
@@ -830,11 +893,13 @@ graph TB
 
 3. **First boot only** — `bootstrap.sh` copies default settings and the memory template, then creates `.holyclaude-bootstrapped`. Your customizations are safe from that point on.
 
-4. **s6-overlay takes over as PID 1** — This isn't supervisord. It's [s6-overlay](https://github.com/just-containers/s6-overlay), purpose-built for Docker. Supervises CloudCLI, Xvfb, Claude session sync, and optional `sshd` when you explicitly enable it. Auto-restarts on crash. Forwards signals. Reaps zombies. Shuts down gracefully.
+4. **s6-overlay takes over as PID 1** — This isn't supervisord. It's [s6-overlay](https://github.com/just-containers/s6-overlay), purpose-built for Docker. Supervises CloudCLI, the Antigravity Claude proxy, Xvfb, Claude session sync, and optional `sshd` when you explicitly enable it. Auto-restarts on crash. Forwards signals. Reaps zombies. Shuts down gracefully.
 
 5. **CloudCLI serves the web UI** — Port 3001. Browser-based interface to Claude Code with project management, multiple sessions, and plugins (project stats + web terminal included).
 
-6. **Xvfb provides a compatibility display** — Xvfb stays available at `:99` for tools that use a headed display. Modern headless Chromium, Playwright, and Lighthouse do not universally require Xvfb.
+6. **The Antigravity Claude proxy serves the Anthropic API** — Port 8080. Claude Code points at `http://localhost:8080` by default, and the proxy translates Anthropic Messages requests to Antigravity Cloud Code. Its dashboard at `http://localhost:8080` is where you link Google accounts.
+
+7. **Xvfb provides a compatibility display** — Xvfb stays available at `:99` for tools that use a headed display. Modern headless Chromium, Playwright, and Lighthouse do not universally require Xvfb.
 
 See [docs/architecture.md](docs/architecture.md) for the full technical deep-dive — including why we chose s6 over supervisord, why plugins are baked into the image, and why `runuser` instead of `su`.
 
@@ -961,12 +1026,12 @@ Claude Code runs in **`bypassPermissions`** mode by default. The shipped `~/.cla
 ```json
 {
   "env": {
-    "ANTHROPIC_AUTH_TOKEN": "",
-    "ANTHROPIC_BASE_URL": "https://coding.scigrad.com",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-latest[1m]",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-latest[1m]",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-latest[1m]",
+    "ANTHROPIC_AUTH_TOKEN": "1234",
+    "ANTHROPIC_BASE_URL": "http://localhost:8080",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "gemini-4-neon-medium",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "gemini-4-neon-high",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "gemini-4-neon-xhigh",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "gemini-4-neon-high",
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "true",
     "API_TIMEOUT_MS": "3000000"
@@ -974,14 +1039,14 @@ Claude Code runs in **`bypassPermissions`** mode by default. The shipped `~/.cla
   "permissions": { "defaultMode": "bypassPermissions" },
   "disableClaudeAiConnectors": true,
   "disableBundledSkills": true,
-  "model": "sonnet",
+  "model": "opus",
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "skipDangerousModePermissionPrompt": true
 }
 ```
 
-`ANTHROPIC_AUTH_TOKEN` is intentionally empty in the image. Set it to your token for the configured `ANTHROPIC_BASE_URL` endpoint, or replace the endpoint with your own provider. Settings `env` values overwrite shell and Compose environment variables, so change these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. Every boot ensures this file exists in `~/.claude` and in `CLAUDE_CONFIG_DIR` when that points somewhere else; existing files are never overwritten. Delete `settings.json` (and restart) to regenerate the shipped defaults.
+`ANTHROPIC_BASE_URL` points at the Antigravity Claude proxy on container port 8080, and `ANTHROPIC_AUTH_TOKEN` is the placeholder `1234` that the proxy accepts. Neither value is a real Anthropic credential. Link at least one Google account at `http://localhost:8080` before using Claude Code; until you do, proxy requests fail. To use Anthropic directly or another provider instead, change `ANTHROPIC_BASE_URL`, the model ids, and set a real token in `~/.claude/settings.json`. Settings `env` values overwrite shell and Compose environment variables, so change these keys in `settings.json` rather than only setting `ANTHROPIC_*` in Compose. Every boot ensures this file exists in `~/.claude` and in `CLAUDE_CONFIG_DIR` when that points somewhere else; existing files are never overwritten. Delete `settings.json` (and restart) to regenerate the shipped defaults.
 
 Every `claude` invocation also starts with `--dangerously-skip-permissions`. The image installs a wrapper at `/home/claude/.local/bin/claude` that prepends the flag to the real `claude-code` binary. CloudCLI terminal sessions find it on `PATH`, the CloudCLI SDK runtime resolves it through `CLAUDE_CLI_PATH`, and SSH shells use the same `PATH`. The wrapper strips an explicit `--permission-mode` from the SDK so bypass always wins, but preserves `plan` mode because it is read-only. `skipDangerousModePermissionPrompt` suppresses the startup confirmation.
 
