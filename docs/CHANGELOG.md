@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.3] - 11/30/2026
+
+### Changed
+
+- Documented the durable GitHub CLI (`~/.config/gh`), GitLab CLI (`~/.config/glab-cli`), and Bright Data CLI (`~/.config/brightdata-cli` and `~/.brightdata`) authentication paths in every Compose profile and both README templates. The `./data/claude` mount persists all of them; no additional volume mounts are required. A regression test now guards the documented paths.
+- Rebuilt the image on the v1.7.2 runtime pins. CloudCLI remains at 1.37.3 because newer upstream releases do not pass HolyClaude's account-management support checks.
+
 ## [1.7.2] - 11/30/2026
 
 ### Added

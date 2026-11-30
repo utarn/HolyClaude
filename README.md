@@ -43,7 +43,7 @@ One command. Full AI development workstation. Claude Code, web UI, headless brow
 
 You know the drill. You want Claude Code. But you also want it in a browser. With a headless browser for screenshots and testing. With Playwright configured. With every AI CLI. With TypeScript, Python, deployment tools, database clients, GitHub CLI.
 
-v1.7.2 adds a polyglot toolchain layer: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
+v1.7.3 documents the durable GitHub CLI authentication paths (`~/.config/gh`), GitLab CLI (`~/.config/glab-cli`), and Bright Data CLI (`~/.config/brightdata-cli`, `~/.brightdata`) in every Compose profile and rebuilds the image. The v1.7.2 polyglot toolchain layer remains: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
 
 > [!WARNING]
 > Dependency scans still run. Accepted upstream vulnerabilities remain listed with their installed versions, raw severity and available fixes; acceptance does not mean fixed. Retained modified third-party artifacts are identified separately from official releases. HolyClaude source checks, artifact integrity and runtime tests still block delivery. See the [dependency policy](security/upstream-dependency-policy.json) and the release's scan evidence before deploying.
@@ -296,6 +296,12 @@ services:
       # ./data/claude — Your settings, credentials, API keys, and Claude's memory.
       #                  This is what survives container rebuilds.
       #                  NEVER delete this folder — your auth lives here.
+      #                  It also persists CLI authentication, linked into
+      #                  /home/claude on boot:
+      #                    .config/gh             -> ~/.config/gh             (gh)
+      #                    .config/glab-cli       -> ~/.config/glab-cli       (glab)
+      #                    .config/brightdata-cli -> ~/.config/brightdata-cli (bdata)
+      #                    .brightdata            -> ~/.brightdata            (bdata)
       #
       - ./data/claude:/home/claude/.claude
       #
@@ -406,6 +412,12 @@ services:
       # ./data/claude — Settings, credentials, API keys, Claude's memory file.
       #                  Survives container rebuilds. NEVER delete this folder.
       #                  Override the host path from `.env` if you want it elsewhere.
+      #                  Also persists CLI authentication, linked into
+      #                  /home/claude on boot:
+      #                    .config/gh             -> ~/.config/gh             (gh)
+      #                    .config/glab-cli       -> ~/.config/glab-cli       (glab)
+      #                    .config/brightdata-cli -> ~/.config/brightdata-cli (bdata)
+      #                    .brightdata            -> ~/.brightdata            (bdata)
       #
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
       #

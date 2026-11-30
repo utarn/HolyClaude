@@ -10,12 +10,12 @@ const sourceWorkflow = readFileSync('.github/workflows/source-security.yml', 'ut
 const browserRuntimeChecks = readFileSync('tests/browser_runtime_container_checks.sh', 'utf8');
 const nodeSecurityOverlay = readFileSync('scripts/patch-global-node-security-dependencies.mjs', 'utf8');
 
-test('v1.7.2 pins the qualified runtime, browser, scanner, and tool refresh', () => {
+test('v1.7.3 pins the qualified runtime, browser, scanner, and tool refresh', () => {
   for (const value of [
     'golang:1.27.1-bookworm@sha256:69a7b9788769bec032d238959b61854e9ae87f57be9029ec04e9885fabf99195',
     'node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1',
     'python:3.14.10-slim-bookworm@sha256:516b51cb9db2ef061e465c803e50f64361b82cefd91e525b889b967b83e83527',
-    'ARG HOLYCLAUDE_VERSION=1.7.2',
+    'ARG HOLYCLAUDE_VERSION=1.7.3',
     'ARG CHROMIUM_DEBIAN_VERSION_AMD64=156.0.8078.114-1~deb12u1',
     'ARG CHROMIUM_DEBIAN_VERSION_ARM64=156.0.8078.114-1~deb12u1',
     'ARG CLAUDE_CODE_VERSION=2.1.325',
@@ -42,9 +42,9 @@ test('v1.7.2 pins the qualified runtime, browser, scanner, and tool refresh', ()
 
   assert.doesNotMatch(dockerfile, /golang:1\.27\.3-bookworm/);
 
-  assert.equal(facts.release.tag, 'v1.7.2');
-  assert.equal(facts.release.dockerVersion, '1.7.2');
-  assert.match(immutableInputs, /^release: v1\.7\.2$/m);
+  assert.equal(facts.release.tag, 'v1.7.3');
+  assert.equal(facts.release.dockerVersion, '1.7.3');
+  assert.match(immutableInputs, /^release: v1\.7\.3$/m);
   assert.match(publishWorkflow, /SYFT_VERSION: 1\.56\.0/);
   assert.match(publishWorkflow, /GRYPE_VERSION: 0\.121\.1/);
   assert.match(sourceWorkflow, /SYFT_VERSION: 1\.56\.0/);

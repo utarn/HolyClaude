@@ -33,9 +33,14 @@ services:
       # - "127.0.0.1:2222:22"    # Optional SSH, localhost/VPN only
       # - "127.0.0.1:60000-60010:60000-60010/udp"  # Optional Mosh UDP range
     volumes:
-      # ./data/claude also persists GitHub (gh), GitLab (glab), and Bright Data
-      # (bdata) authentication, Claude Code plugins, and agent skills. The image
-      # links those paths into /home/claude/.claude; no extra mounts are needed.
+      # ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude} persists credential-bearing
+      # CLI state. On boot the image links these durable subpaths into
+      # /home/claude, so no extra mounts are needed:
+      #   .config/gh             -> ~/.config/gh             (gh auth)
+      #   .config/glab-cli       -> ~/.config/glab-cli       (glab auth)
+      #   .config/brightdata-cli -> ~/.config/brightdata-cli (bdata auth)
+      #   .brightdata            -> ~/.brightdata            (bdata state)
+      # Claude Code plugins and agent skills also live here.
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
       - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli  # CloudCLI account database; keep on local storage
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
