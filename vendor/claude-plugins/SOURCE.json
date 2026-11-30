@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-11-30T00:33:30.517Z",
+  "generatedOnHost": "ooh-zen2",
+  "claudeConfigDir": "/home/coding/.claude",
+  "marketplaceCommits": {
+    "claude-plugins-official": null,
+    "utarn": "c11722d7df29ee673e7960a878aeb21027a9423a"
+  },
+  "enabledPlugins": 20,
+  "sanitizedPaths": [
+    "/home/coding/.claude/plugins -> /home/claude/.claude/plugins"
+  ],
+  "omitted": [
+    "plugins/data",
+    "plugins/store",
+    "plugin-catalog-cache.json",
+    "plugin-directory-cache-v2.json",
+    ".git directories"
+  ]
+}

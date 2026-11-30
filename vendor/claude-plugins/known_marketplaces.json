@@ -1,0 +1,18 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/home/claude/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-11-30T00:19:36.687Z"
+  },
+  "utarn": {
+    "source": {
+      "source": "git",
+      "url": "https://github.com/utarn/engineer-skills.git"
+    },
+    "installLocation": "/home/claude/.claude/plugins/marketplaces/utarn",
+    "lastUpdated": "2026-09-19T09:53:12.120Z"
+  }
+}

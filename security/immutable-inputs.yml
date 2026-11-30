@@ -1,5 +1,5 @@
 schema-version: 1
-release: v1.7.1
+release: v1.7.2
 reviewed-at: 2026-11-16
 expires-at: 2026-11-26
 
@@ -555,6 +555,51 @@ release-assets:
     verification-mode: committed-hash
     status: updated
     wheel-sha256: 8e2c89e59d733fe59e112317218c64fbbc276d90a8c144ebd6f7fa15e7ab184a
+  - name: Go toolchain
+    version: 1.27.4
+    amd64-archive-sha256: 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+    arm64-archive-sha256: 3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+    verification: official go.dev release checksums
+    verification-mode: committed-hash
+    status: added
+  - name: Rust toolchain
+    version: 1.100.1
+    amd64-archive-sha256: cf0d1dc00dbccc0bc63ec0bdb3da8bafe3e969cb3fbfa36dc5e6205467a50fea
+    arm64-archive-sha256: 480fe52727ce7372f0b2597c24e462bb3f25d1dc534a05c3e003cf7254e69153
+    verification: official static.rust-lang.org per-archive sha256 files
+    verification-mode: committed-hash
+    status: added
+  - name: Flutter SDK (linux/x64)
+    version: 3.50.1
+    archive-sha256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+    verification: official Flutter releases_linux.json metadata; official SDK is x86_64-only
+    verification-mode: committed-hash
+    status: added
+  - name: GitLab CLI
+    version: 1.112.0
+    amd64-archive-sha256: f1c52907558b665f2032b615787d353cd06e54240b501a81f9489bfc8f6a8ebf
+    arm64-archive-sha256: 54a5fe7de0db23e34151c55e561c28e59e6ef6a7731f7d0ce8a00fa58cd8d8f8
+    verification: official GitLab CLI checksums.txt
+    verification-mode: committed-hash
+    status: added
+  - name: Bright Data CLI
+    version: 0.4.1
+    archive-sha256: 83966bd994116a4ae1bc1fffa8bea8591613a28309add4662b7e677ea785f006
+    verification: npm registry tarball; npm verifies the registry integrity value during install
+    verification-mode: committed-hash
+    status: added
+  - name: Bright Data skills
+    version: 103b4cf933618ffa2fc85281e45dce60421e180d
+    skills-bundle-sha256: 03fe10a56ef8cc2f763a4931c2a75f4e70b8daf2cb20a2fa109ba209bb4aac57
+    verification: pinned Git commit and deterministic skills bundle hash
+    verification-mode: committed-hash
+    status: added
+  - name: Claude Code plugin bundle
+    version: 1.7.2
+    bundle-sha256: de8405fe0ee7371502fc43b49eb56b942cb0cad39542b32a74429eb8536261e5
+    verification: sanitized copy of the host plugin cache and official/utarn marketplace worktrees; data, store, catalog caches, and .git directories omitted
+    verification-mode: committed-hash
+    status: added
 
 installers:
   - name: Claude Code
@@ -621,6 +666,17 @@ installers:
     verification: signed Docker Bookworm repository index
     verification-mode: repository-index
     status: updated
+  - name: .NET SDK installer
+    version: 10.0.404
+    installer-sha256: 082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e
+    verification: Microsoft dotnet-install.sh pinned by SHA-256; SDK payload verified against Microsoft release metadata
+    status: added
+  - name: uv
+    version: 0.13.10
+    amd64-wheel-sha256: 7cc9c41b43d583e34c781fd3446405b06e9c5fa2db468ce2a534d353db6429e5
+    arm64-wheel-sha256: e89dd26ea831dde70639ba0a798fa04a4c7c0226fd2b241da86218bfa370e495
+    verification: PyPI wheel integrity
+    status: added
 vendored-artifacts:
   - name: CloudCLI HolyClaude account-management artifact
     version: 1.37.3

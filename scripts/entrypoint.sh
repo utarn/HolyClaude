@@ -441,6 +441,14 @@ if ! /usr/local/bin/install-engineer-skills.sh; then
     echo "[entrypoint] WARNING: install-engineer-skills.sh failed - continuing anyway"
 fi
 
+if ! /usr/local/bin/install-brightdata-skills.sh; then
+    echo "[entrypoint] WARNING: install-brightdata-skills.sh failed - continuing anyway"
+fi
+
+if ! /usr/local/bin/install-claude-plugins.sh; then
+    echo "[entrypoint] WARNING: install-claude-plugins.sh failed - continuing anyway"
+fi
+
 # ---------- Optional Desloppify global skill setup ----------
 desloppify_add_target() {
     case " $DESLOPPIFY_TARGETS " in

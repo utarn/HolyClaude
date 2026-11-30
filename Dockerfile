@@ -88,6 +88,23 @@ ARG ANTIGRAVITY_PROXY_VERSION=3.2.0
 ARG ENGINEER_SKILLS_REPOSITORY=https://github.com/utarn/engineer-skills.git
 ARG ENGINEER_SKILLS_COMMIT=5d4b54a5ad4dcf481b3981bcbb0123cfc99a21f3
 ARG ENGINEER_SKILLS_VERSION=1.8.3
+ARG BRIGHTDATA_SKILLS_REPOSITORY=https://github.com/brightdata/skills.git
+ARG BRIGHTDATA_SKILLS_COMMIT=103b4cf933618ffa2fc85281e45dce60421e180d
+ARG GO_VERSION=1.27.4
+ARG GO_SHA256_AMD64=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+ARG GO_SHA256_ARM64=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+ARG RUST_VERSION=1.100.1
+ARG RUST_SHA256_AMD64=cf0d1dc00dbccc0bc63ec0bdb3da8bafe3e969cb3fbfa36dc5e6205467a50fea
+ARG RUST_SHA256_ARM64=480fe52727ce7372f0b2597c24e462bb3f25d1dc534a05c3e003cf7254e69153
+ARG DOTNET_SDK_VERSION=10.0.404
+ARG DOTNET_INSTALL_SHA256=082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e
+ARG FLUTTER_VERSION=3.50.1
+ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+ARG UV_VERSION=0.13.10
+ARG GLAB_VERSION=1.112.0
+ARG GLAB_SHA256_AMD64=f1c52907558b665f2032b615787d353cd06e54240b501a81f9489bfc8f6a8ebf
+ARG GLAB_SHA256_ARM64=54a5fe7de0db23e34151c55e561c28e59e6ef6a7731f7d0ce8a00fa58cd8d8f8
+ARG BRIGHTDATA_CLI_VERSION=0.4.1
 ARG SETUPTOOLS_VERSION=84.2.1
 ARG SETUPTOOLS_WHEEL_SHA256=ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
 ARG PISCINA_VERSION=4.9.4
@@ -608,6 +625,36 @@ RUN set -eux; \
     printf '%s\n' "$ENGINEER_SKILLS_VERSION" "$ENGINEER_SKILLS_COMMIT" > /usr/local/share/holyclaude/engineer-skills/VERSION; \
     rm -rf /tmp/engineer-skills
 
+# ---------- Bright Data skills (pinned) ----------
+RUN set -eux; \
+    rm -rf /tmp/brightdata-skills /usr/local/share/holyclaude/brightdata-skills; \
+    git init -q /tmp/brightdata-skills; \
+    cd /tmp/brightdata-skills; \
+    git remote add origin "$BRIGHTDATA_SKILLS_REPOSITORY"; \
+    git fetch --depth 1 -q origin "$BRIGHTDATA_SKILLS_COMMIT"; \
+    git checkout -q --detach FETCH_HEAD; \
+    test "$(git rev-parse HEAD)" = "$BRIGHTDATA_SKILLS_COMMIT"; \
+    mkdir -p /usr/local/share/holyclaude/brightdata-skills; \
+    cp -R skills /usr/local/share/holyclaude/brightdata-skills/skills; \
+    cp LICENSE /usr/local/share/holyclaude/brightdata-skills/LICENSE; \
+    test -f /usr/local/share/holyclaude/brightdata-skills/skills/scrape/SKILL.md; \
+    test -f /usr/local/share/holyclaude/brightdata-skills/skills/brightdata-cli/SKILL.md; \
+    printf '%s\n' "$BRIGHTDATA_SKILLS_COMMIT" > /usr/local/share/holyclaude/brightdata-skills/COMMIT; \
+    cd /; \
+    rm -rf /tmp/brightdata-skills
+
+# ---------- Polyglot toolchains, CLIs, and Linux monitoring tools ----------
+# Versions and SHA-256 values are pinned above. Flutter's official Linux SDK is
+# x86_64-only, so the installer skips Flutter/Dart on arm64.
+COPY scripts/install-polyglot-toolchains.sh /tmp/install-polyglot-toolchains.sh
+RUN bash /tmp/install-polyglot-toolchains.sh && rm -f /tmp/install-polyglot-toolchains.sh
+
+ENV PATH="/usr/local/go/bin:/opt/flutter/bin:${PATH}" \
+    DOTNET_ROOT="/usr/share/dotnet" \
+    DOTNET_CLI_TELEMETRY_OPTOUT="1" \
+    DOTNET_NOLOGO="1" \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1"
+
 # Replace compatible vulnerable transitive packages without changing tool majors.
 COPY scripts/patch-global-node-security-dependencies.mjs /tmp/patch-global-node-security-dependencies.mjs
 RUN set -eux; \
@@ -933,6 +980,9 @@ COPY scripts/secure-cli-persistence.py /usr/local/bin/secure-cli-persistence.py
 COPY scripts/notify.py /usr/local/bin/notify.py
 COPY scripts/ensure-claude-defaults.sh /usr/local/bin/ensure-claude-defaults.sh
 COPY scripts/install-engineer-skills.sh /usr/local/bin/install-engineer-skills.sh
+COPY scripts/install-brightdata-skills.sh /usr/local/bin/install-brightdata-skills.sh
+COPY scripts/install-claude-plugins.sh /usr/local/bin/install-claude-plugins.sh
+COPY vendor/claude-plugins /usr/local/share/holyclaude/claude-plugins
 COPY config/settings.json /usr/local/share/holyclaude/settings.json
 COPY config/claude-memory-full.md /usr/local/share/holyclaude/claude-memory-full.md
 COPY config/claude-memory-slim.md /usr/local/share/holyclaude/claude-memory-slim.md
@@ -944,6 +994,8 @@ RUN chmod +x /usr/local/bin/entrypoint.sh \
     /usr/local/bin/secure-cli-persistence.py \
     /usr/local/bin/ensure-claude-defaults.sh \
     /usr/local/bin/install-engineer-skills.sh \
+    /usr/local/bin/install-brightdata-skills.sh \
+    /usr/local/bin/install-claude-plugins.sh \
     /usr/local/bin/notify.py
 
 RUN mkdir -p /usr/local/lib/holyclaude && \
@@ -983,6 +1035,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 # ---------- s6-overlay as PID 1 ----------
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-ARG HOLYCLAUDE_VERSION=1.7.1
+ARG HOLYCLAUDE_VERSION=1.7.2
 LABEL org.opencontainers.image.source=https://github.com/CoderLuii/HolyClaude
 LABEL org.opencontainers.image.version=${HOLYCLAUDE_VERSION}

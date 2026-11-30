@@ -295,8 +295,8 @@ test('native installers and their outputs are pinned without unsupported flags',
 });
 
 test('immutable input inventory binds the release-critical inputs', () => {
-  assert.match(dockerfile, /^ARG HOLYCLAUDE_VERSION=1\.7\.1$/m);
-  assert.match(immutableInputs, /^release: v1\.7\.1$/m);
+  assert.match(dockerfile, /^ARG HOLYCLAUDE_VERSION=1\.7\.2$/m);
+  assert.match(immutableInputs, /^release: v1\.7\.2$/m);
   assert.match(immutableInputs, /^reviewed-at: 2026-11-16$/m);
   assert.match(immutableInputs, /^expires-at: 2026-11-26$/m);
   assert.match(

@@ -36,14 +36,14 @@ function assertBuildCandidateDependsOnValidation(source) {
 
 test('accepts the committed product facts and runtime sources', () => {
   assert.doesNotThrow(() => validateProductFacts(facts, schema));
-  assert.doesNotThrow(() => validateExpectedRelease(facts, 'v1.7.1'));
+  assert.doesNotThrow(() => validateExpectedRelease(facts, 'v1.7.2'));
   assert.doesNotThrow(() => verifyProductSources(facts, process.cwd()));
 });
 
 test('rejects product facts for another release ref', () => {
   assert.throws(
     () => validateExpectedRelease(facts, 'v1.5.4'),
-    /release v1\.7\.1 does not match expected v1\.5\.4/,
+    /release v1\.7\.2 does not match expected v1\.5\.4/,
   );
 });
 
@@ -208,7 +208,7 @@ test('public documentation matches the product facts contract', () => {
   const memories = memoryFiles.join('\n');
 
   assert.match(readme, /contracts\/product-facts\.json/);
-  assert.match(readme, /v1\.7\.1 keeps the v1\.7\.0 runtime and tool refresh and fixes the Antigravity dashboard flow/);
+  assert.match(readme, /v1\.7\.2 adds a polyglot toolchain layer/);
   assert.match(readme, /\| \*\*Claude Code\*\* \| `claude` \| 2\.1\.325 \|/);
   assert.match(readme, /\| \*\*OpenAI Codex\*\* \| `codex` \| 0\.169\.0 \|/);
   assert.match(readme, /\| \*\*Cursor\*\* \| `cursor` \| `2026\.09\.15-d2fe57e` \|/);

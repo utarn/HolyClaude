@@ -52,6 +52,8 @@ desktop.ini
 
 # Dependency caches
 node_modules/
+!vendor/claude-plugins/**/node_modules/
+!vendor/claude-plugins/**/node_modules/**
 .npm/
 .yarn/
 .pnpm-store/

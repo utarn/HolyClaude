@@ -52,6 +52,9 @@ test('fast overlay copies every fork-only runtime artifact', () => {
     'scripts/notify.py',
     'scripts/holyclaude-mosh-server',
     'scripts/patch-antigravity-add-account.mjs',
+    'scripts/install-polyglot-toolchains.sh',
+    'scripts/install-brightdata-skills.sh',
+    'scripts/install-claude-plugins.sh',
     'config/settings.json',
     'config/claude-memory-full.md',
     'config/claude-memory-slim.md',
@@ -63,6 +66,14 @@ test('fast overlay copies every fork-only runtime artifact', () => {
     /^COPY s6-overlay\/s6-rc\.d\/ \/etc\/s6-overlay\/s6-rc\.d\/$/m,
     'overlay should copy every s6 service definition in one layer',
   );
+});
+
+test('fast overlay ships the polyglot, CLI, and Claude plugin additions', () => {
+  const proxySection = section('Polyglot toolchains, CLIs, and Linux monitoring tools');
+  assert.match(proxySection, /install-polyglot-toolchains\.sh/);
+  assert.match(dockerfile, /^COPY .*vendor\/claude-plugins/m);
+  assert.match(section('Bright Data skills (pinned)'), /BRIGHTDATA_SKILLS_COMMIT/);
+  assert.match(section('Bright Data skills (pinned)'), /brightdata-skills/);
 });
 
 test('fast overlay patches the Antigravity Add Account binding', () => {
@@ -115,6 +126,23 @@ test('fast overlay mirrors the canonical pinned delta inputs', () => {
     'ENGINEER_SKILLS_REPOSITORY',
     'ENGINEER_SKILLS_COMMIT',
     'ENGINEER_SKILLS_VERSION',
+    'BRIGHTDATA_SKILLS_REPOSITORY',
+    'BRIGHTDATA_SKILLS_COMMIT',
+    'GO_VERSION',
+    'GO_SHA256_AMD64',
+    'GO_SHA256_ARM64',
+    'RUST_VERSION',
+    'RUST_SHA256_AMD64',
+    'RUST_SHA256_ARM64',
+    'DOTNET_SDK_VERSION',
+    'DOTNET_INSTALL_SHA256',
+    'FLUTTER_VERSION',
+    'FLUTTER_SHA256',
+    'UV_VERSION',
+    'GLAB_VERSION',
+    'GLAB_SHA256_AMD64',
+    'GLAB_SHA256_ARM64',
+    'BRIGHTDATA_CLI_VERSION',
   ]) {
     const value = canonical.match(new RegExp(`^ARG ${name}=(.+)$`, 'm'))?.[1];
     assert.ok(value, `canonical Dockerfile should define ${name}`);

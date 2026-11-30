@@ -325,6 +325,8 @@ prepare_cli_directory() {
 MANAGE_GIT_GLOBAL=1
 MANAGE_XDG_GIT=1
 MANAGE_GH=1
+MANAGE_GLAB=1
+MANAGE_BRIGHTDATA=1
 DEFAULT_XDG="$(normalize_path "$CLAUDE_HOME/.config")"
 CONFIGURED_XDG="$(normalize_path "${XDG_CONFIG_HOME:-$DEFAULT_XDG}")"
 PREFLIGHT_ONLY="${CLI_PERSISTENCE_PREFLIGHT_ONLY:-0}"
@@ -345,10 +347,20 @@ fi
 if [ -n "${XDG_CONFIG_HOME:-}" ] && [ "$CONFIGURED_XDG" != "$DEFAULT_XDG" ]; then
     MANAGE_XDG_GIT=0
     MANAGE_GH=0
-    echo "[cli-persistence] XDG_CONFIG_HOME is custom; XDG Git and GitHub CLI persistence remains caller-managed"
+    MANAGE_GLAB=0
+    MANAGE_BRIGHTDATA=0
+    echo "[cli-persistence] XDG_CONFIG_HOME is custom; XDG Git, GitHub, GitLab, and Bright Data CLI persistence remains caller-managed"
 elif [ -n "${GH_CONFIG_DIR:-}" ]; then
     MANAGE_GH=0
     echo "[cli-persistence] GH_CONFIG_DIR is set; GitHub CLI persistence remains caller-managed"
+fi
+if [ -n "${GLAB_CONFIG_DIR:-}" ]; then
+    MANAGE_GLAB=0
+    echo "[cli-persistence] GLAB_CONFIG_DIR is set; GitLab CLI persistence remains caller-managed"
+fi
+if [ -n "${BRIGHTDATA_CONFIG_DIR:-}" ]; then
+    MANAGE_BRIGHTDATA=0
+    echo "[cli-persistence] BRIGHTDATA_CONFIG_DIR is set; Bright Data CLI persistence remains caller-managed"
 fi
 
 if [ "$MANAGE_GIT_GLOBAL" = "1" ]; then
@@ -372,6 +384,25 @@ if [ "$MANAGE_GH" = "1" ]; then
         directory \
         "GitHub CLI configuration"
 fi
+if [ "$MANAGE_GLAB" = "1" ]; then
+    preflight_path \
+        "$DEFAULT_XDG/glab-cli" \
+        "$DURABLE_ROOT/.config/glab-cli" \
+        directory \
+        "GitLab CLI configuration"
+fi
+if [ "$MANAGE_BRIGHTDATA" = "1" ]; then
+    preflight_path \
+        "$DEFAULT_XDG/brightdata-cli" \
+        "$DURABLE_ROOT/.config/brightdata-cli" \
+        directory \
+        "Bright Data CLI configuration"
+fi
+preflight_path \
+    "$CLAUDE_HOME/.brightdata" \
+    "$DURABLE_ROOT/.brightdata" \
+    directory \
+    "Bright Data CLI state"
 
 # The Antigravity proxy reads its config, accounts, and usage history from
 # ~/.config/antigravity-proxy (it does not honor XDG_CONFIG_HOME), so keep that
@@ -425,6 +456,33 @@ if [ "$MANAGE_GH" = "1" ]; then
         verify_directory_writable "$DEFAULT_XDG/gh"
     fi
 fi
+if [ "$MANAGE_GLAB" = "1" ]; then
+    prepare_path \
+        "$DEFAULT_XDG/glab-cli" \
+        "$DURABLE_ROOT/.config/glab-cli" \
+        directory \
+        "GitLab CLI configuration" \
+        config.yml
+    if [ "$PATH_MANAGED" = "1" ]; then
+        verify_directory_writable "$DEFAULT_XDG/glab-cli"
+    fi
+fi
+if [ "$MANAGE_BRIGHTDATA" = "1" ]; then
+    prepare_path \
+        "$DEFAULT_XDG/brightdata-cli" \
+        "$DURABLE_ROOT/.config/brightdata-cli" \
+        directory \
+        "Bright Data CLI configuration" \
+        credentials.json
+    if [ "$PATH_MANAGED" = "1" ]; then
+        verify_directory_writable "$DEFAULT_XDG/brightdata-cli"
+    fi
+fi
+prepare_path \
+    "$CLAUDE_HOME/.brightdata" \
+    "$DURABLE_ROOT/.brightdata" \
+    directory \
+    "Bright Data CLI state"
 
 prepare_path \
     "$DEFAULT_XDG/antigravity-proxy" \

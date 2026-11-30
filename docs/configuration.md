@@ -284,6 +284,21 @@ OpenCode discovers the same skills from `~/.claude/skills`, so no second copy is
 |----------|---------|----------|
 | `HOLYCLAUDE_ENGINEER_SKILLS` | `all` | Set to `off` to skip the per-agent copies. The baked source stays in the image. |
 
+## Bright Data skills and Claude plugins
+
+The image also bakes the [brightdata/skills](https://github.com/brightdata/skills) repository at pinned commit `103b4cf` under `/usr/local/share/holyclaude/brightdata-skills`. On every boot, `install-brightdata-skills.sh` copies its flat `skills/*` set into the same agent skill directories. Existing skill folders are never overwritten.
+
+The host's Claude Code plugin set is vendored under `/usr/local/share/holyclaude/claude-plugins` (27 installed plugin records and the 20 enabled in the source settings). On every boot, `install-claude-plugins.sh` merges missing plugin records, marketplace worktrees, and `enabledPlugins`/`extraKnownMarketplaces` entries into `$CLAUDE_CONFIG_DIR/plugins` and `settings.json`. Existing plugin versions and explicit operator choices are preserved.
+
+| Variable | Default | Behavior |
+|----------|---------|----------|
+| `HOLYCLAUDE_BRIGHTDATA_SKILLS` | `all` | Set to `off` to skip the per-agent Bright Data skill copies. The baked source stays in the image. |
+| `HOLYCLAUDE_CLAUDE_PLUGINS` | `all` | Set to `off` to skip plugin installation and settings merging. |
+
+## Polyglot toolchains
+
+The image installs Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, native build headers, GitLab CLI 1.112.0, Bright Data CLI 0.4.1, and Linux resource-monitoring tools (`htop`, `btop`, `iotop`, `sysstat`, `lsof`, `strace`, `ncdu`, `iftop`, `nethogs`, `perf`, and related utilities). Versions and archive SHA-256 values are pinned as Docker build args; see `scripts/install-polyglot-toolchains.sh`. Flutter is skipped on arm64 because the official Linux SDK is x86_64-only.
+
 ---
 
 ## Volumes
@@ -301,6 +316,10 @@ Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and
 | `/home/claude/.gitconfig` | `./data/claude/.gitconfig` | Migrated and symlinked unless `GIT_CONFIG_GLOBAL` overrides it |
 | `/home/claude/.config/git` | `./data/claude/.config/git` | Migrated and symlinked unless Git or XDG overrides it |
 | `/home/claude/.config/gh` | `./data/claude/.config/gh` | Migrated and symlinked unless `GH_CONFIG_DIR` or XDG overrides it; may contain a token |
+| `/home/claude/.config/glab-cli` | `./data/claude/.config/glab-cli` | Migrated and symlinked unless `GLAB_CONFIG_DIR` or XDG overrides it; may contain a token |
+| `/home/claude/.config/brightdata-cli` | `./data/claude/.config/brightdata-cli` | Migrated and symlinked unless `BRIGHTDATA_CONFIG_DIR` or XDG overrides it; holds `credentials.json` |
+| `/home/claude/.brightdata` | `./data/claude/.brightdata` | Migrated and symlinked; Bright Data CLI skill state |
+| `/home/claude/.claude/plugins` | `./data/claude/plugins` | Vendored Claude Code plugins and marketplace worktrees |
 | `/home/claude/.config/antigravity-proxy` | `./data/claude/.config/antigravity-proxy` | Migrated and symlinked; holds the Antigravity proxy config, Google account OAuth data, and usage history |
 | `/home/claude/.cloudcli` | `./data/cloudcli` | CloudCLI web account database (username/password). Persisted by default in every shipped compose profile; keep SQLite state on local storage, not SMB, NFS, or a NAS share. A local named volume also works. |
 | `/workspace` | `./workspace` | Bind mount for projects and working files |

@@ -28,6 +28,9 @@ services:
       - "127.0.0.1:8080:8080"  # Antigravity Claude proxy API + dashboard
       - "127.0.0.1:51121:51121"  # Antigravity Google OAuth callback, localhost only
     volumes:
+      # This mount also persists GitHub (gh), GitLab (glab), and Bright Data
+      # (bdata) authentication, Claude Code plugins, and agent skills. The image
+      # links those paths into /home/claude/.claude; no extra mounts are needed.
       - ./data/claude:/home/claude/.claude:Z
       - ./data/cloudcli:/home/claude/.cloudcli:Z
       - ./workspace:/workspace:Z

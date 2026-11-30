@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.7.2] - 11/30/2026
+
+### Added
+
+- Polyglot toolchains: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/lld/llvm, CMake, Ninja, gdb, and common native build headers. Flutter has no official linux/arm64 SDK and is skipped on arm64.
+- GitLab CLI 1.112.0 and Bright Data CLI 0.4.1. GitHub CLI 2.103.3 was already installed.
+- Linux resource-monitoring tools: htop, btop, iotop, sysstat (`iostat`/`sar`), lsof, strace, ncdu, iftop, nethogs, `perf`, pciutils/usbutils, lm-sensors, smartmontools, nvme-cli, tcpdump, and related utilities.
+- Bright Data skills from a pinned `brightdata/skills` commit, copied into every agent skill directory on boot.
+- The host's Claude Code plugin set is vendored (27 installed plugins, the 20 enabled in the host settings). The boot service merges missing plugin records, marketplace data, and enabled settings without overwriting operator choices or existing plugin versions.
+
+### Changed
+
+- CLI authentication is persisted under the durable `.claude` mount: GitLab (`~/.config/glab-cli`), Bright Data (`~/.config/brightdata-cli` and `~/.brightdata`), and GitHub (`~/.config/gh`). The existing `./data/claude` Compose mount covers all of them, Claude plugins, and agent skills; every profile documents this.
+- Image size and build time increase substantially; Flutter/Dart are amd64-only.
+
 ## [1.7.1] - 11/29/2026
 
 ### Changed

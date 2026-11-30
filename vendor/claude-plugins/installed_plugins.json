@@ -1,0 +1,261 @@
+{
+  "version": 2,
+  "plugins": {
+    "frontend-design@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/frontend-design/1.1.1",
+        "version": "1.1.1",
+        "installedAt": "2026-06-24T13:32:22.282Z",
+        "lastUpdated": "2026-10-28T01:49:21.960Z",
+        "gitCommitSha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28"
+      }
+    ],
+    "superpowers@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/superpowers/7.0.2",
+        "version": "7.0.2",
+        "installedAt": "2026-06-24T13:32:24.178Z",
+        "lastUpdated": "2026-11-12T21:18:53.901Z",
+        "gitCommitSha": "22f0b463e7a5e579904dd6211a520321035526f7"
+      }
+    ],
+    "context7@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/context7/0fbfda5a91f4",
+        "version": "0fbfda5a91f4",
+        "installedAt": "2026-04-19T03:28:36.930Z",
+        "lastUpdated": "2026-11-25T23:44:05.728Z",
+        "gitCommitSha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
+      }
+    ],
+    "playwright@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/playwright/0fbfda5a91f4",
+        "version": "0fbfda5a91f4",
+        "installedAt": "2026-04-19T03:28:40.438Z",
+        "lastUpdated": "2026-11-25T23:44:05.729Z",
+        "gitCommitSha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
+      }
+    ],
+    "claude-md-management@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/claude-md-management/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:08.398Z",
+        "lastUpdated": "2026-04-19T03:29:08.398Z"
+      }
+    ],
+    "typescript-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/typescript-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:13.299Z",
+        "lastUpdated": "2026-04-19T03:29:13.299Z"
+      }
+    ],
+    "pyright-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/pyright-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:16.932Z",
+        "lastUpdated": "2026-04-19T03:29:16.932Z"
+      }
+    ],
+    "csharp-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/csharp-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:31.863Z",
+        "lastUpdated": "2026-06-24T13:32:31.863Z"
+      }
+    ],
+    "gopls-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/gopls-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:26.871Z",
+        "lastUpdated": "2026-04-19T03:29:26.871Z"
+      }
+    ],
+    "rust-analyzer-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/rust-analyzer-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:32.949Z",
+        "lastUpdated": "2026-04-19T03:29:32.949Z"
+      }
+    ],
+    "php-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/php-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:37.070Z",
+        "lastUpdated": "2026-04-19T03:29:37.070Z"
+      }
+    ],
+    "clangd-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/clangd-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:42.895Z",
+        "lastUpdated": "2026-04-19T03:29:42.895Z"
+      }
+    ],
+    "jdtls-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/jdtls-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-04-19T03:29:50.538Z",
+        "lastUpdated": "2026-04-19T03:29:50.538Z"
+      }
+    ],
+    "github@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/github/0fbfda5a91f4",
+        "version": "0fbfda5a91f4",
+        "installedAt": "2026-06-24T13:32:24.388Z",
+        "lastUpdated": "2026-11-25T23:44:05.732Z",
+        "gitCommitSha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
+      }
+    ],
+    "code-review@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/code-review/1.0.1",
+        "version": "1.0.1",
+        "installedAt": "2026-06-24T13:32:24.235Z",
+        "lastUpdated": "2026-10-28T01:49:21.964Z",
+        "gitCommitSha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28"
+      }
+    ],
+    "skill-creator@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/skill-creator/0fbfda5a91f4",
+        "version": "0fbfda5a91f4",
+        "installedAt": "2026-06-24T13:32:24.294Z",
+        "lastUpdated": "2026-11-25T23:44:05.738Z",
+        "gitCommitSha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
+      }
+    ],
+    "code-simplifier@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/code-simplifier/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:24.338Z",
+        "lastUpdated": "2026-06-24T13:32:24.338Z"
+      }
+    ],
+    "feature-dev@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/feature-dev/1.0.1",
+        "version": "1.0.1",
+        "installedAt": "2026-06-24T13:32:24.435Z",
+        "lastUpdated": "2026-10-28T01:49:21.995Z",
+        "gitCommitSha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28"
+      }
+    ],
+    "security-guidance@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/security-guidance/2.0.21",
+        "version": "2.0.21",
+        "installedAt": "2026-06-24T13:32:24.492Z",
+        "lastUpdated": "2026-11-20T22:28:47.507Z",
+        "gitCommitSha": "d586c3f10a8c2366179bf46b097b4f652622ffc6"
+      }
+    ],
+    "kotlin-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/kotlin-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:31.923Z",
+        "lastUpdated": "2026-06-24T13:32:31.923Z"
+      }
+    ],
+    "swift-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/swift-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:31.960Z",
+        "lastUpdated": "2026-06-24T13:32:31.960Z"
+      }
+    ],
+    "lua-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/lua-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:32.009Z",
+        "lastUpdated": "2026-06-24T13:32:32.009Z"
+      }
+    ],
+    "ruby-lsp@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/ruby-lsp/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-24T13:32:32.052Z",
+        "lastUpdated": "2026-06-24T13:32:32.052Z"
+      }
+    ],
+    "brightdata-plugin@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/brightdata-plugin/1.9.0",
+        "version": "1.9.0",
+        "installedAt": "2026-07-18T07:39:37.343Z",
+        "lastUpdated": "2026-10-16T07:03:56.237Z",
+        "gitCommitSha": "37503c1ba31056370323a9d5ba88dd003a280008"
+      }
+    ],
+    "figma@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/figma/2.2.211",
+        "version": "2.2.211",
+        "installedAt": "2026-07-01T15:07:52.832Z",
+        "lastUpdated": "2026-11-19T01:35:13.136Z",
+        "gitCommitSha": "43a06ff1738935ad5c3d9b0437b5373aaf45cdc3"
+      }
+    ],
+    "utarn-skills@utarn": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/utarn/utarn-skills/1.7.0",
+        "version": "1.7.0",
+        "installedAt": "2026-08-23T23:36:47.925Z",
+        "lastUpdated": "2026-09-02T23:42:21.674Z",
+        "gitCommitSha": "c11722d7df29ee673e7960a878aeb21027a9423a"
+      }
+    ],
+    "stripe@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/claude/.claude/plugins/cache/claude-plugins-official/stripe/0.11.17",
+        "version": "0.11.17",
+        "installedAt": "2026-09-19T10:02:14.820Z",
+        "lastUpdated": "2026-10-20T20:51:19.383Z",
+        "gitCommitSha": "deae744bc0cbf6034b4b6f22f51c690b71a4e779"
+      }
+    ]
+  }
+}

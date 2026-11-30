@@ -43,7 +43,7 @@ One command. Full AI development workstation. Claude Code, web UI, headless brow
 
 You know the drill. You want Claude Code. But you also want it in a browser. With a headless browser for screenshots and testing. With Playwright configured. With every AI CLI. With TypeScript, Python, deployment tools, database clients, GitHub CLI.
 
-v1.7.1 keeps the v1.7.0 runtime and tool refresh and fixes the Antigravity dashboard flow: the default WebUI password is now the known value `holyclaude`, the Add Account button no longer forwards the click event as an email, and hostname access is documented through `ALLOWED_HOSTS`. The default is stored in the persisted proxy config and can be changed in the dashboard or with `WEBUI_PASSWORD`; change it before exposing port `8080` beyond localhost or a VPN. The runtime and browser pins are unchanged: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64.
+v1.7.2 adds a polyglot toolchain layer: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
 
 > [!WARNING]
 > Dependency scans still run. Accepted upstream vulnerabilities remain listed with their installed versions, raw severity and available fixes; acceptance does not mean fixed. Retained modified third-party artifacts are identified separately from official releases. HolyClaude source checks, artifact integrity and runtime tests still block delivery. See the [dependency policy](security/upstream-dependency-policy.json) and the release's scan evidence before deploying.
@@ -590,6 +590,8 @@ The complete reference. Every variable, what it defaults to, what it does.
 | `HOLYCLAUDE_CODEX_CLI_PERMISSION_MODE` | `default` | Raw `codex` CLI first-boot mode for new `~/.codex/config.toml` only. Valid: `default`, `acceptEdits`, `bypassPermissions` |
 | `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS` | `1` | Set to `0` to stop the `claude` wrapper adding `--dangerously-skip-permissions`; change `permissions.defaultMode` in settings separately |
 | `HOLYCLAUDE_ENGINEER_SKILLS` | `all` | Set to `off` to skip copying the baked engineer-skills into per-agent skill directories |
+| `HOLYCLAUDE_BRIGHTDATA_SKILLS` | `all` | Set to `off` to skip copying the baked Bright Data skills into per-agent skill directories |
+| `HOLYCLAUDE_CLAUDE_PLUGINS` | `all` | Set to `off` to skip installing/merging the vendored Claude Code plugin set and enabled settings |
 | `HOLYCLAUDE_DESLOPPIFY_SETUP` | `off` | Optional Desloppify global skill setup. Valid: `off`, `all`, `claude`, `codex`, `gemini`, `opencode`, or comma-separated subsets |
 | `HOLYCLAUDE_SSH_ENABLE` | `false` | Enables the optional `sshd` service when a safe `authorized_keys` mount is present |
 | `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Read-only public-key file for SSH login as `claude`; must not live under `.claude` or `/workspace` |
@@ -664,6 +666,27 @@ This is not a minimal container. This is an entire development workstation.
 | `chromium` | Headless browser — screenshots and Playwright; `/usr/bin/chromium` stays the supported wrapper |
 | `psql`, `redis-cli`, `sqlite3`, `mysql`, `mysqldump` | Database clients; MySQL-compatible commands use Debian's MariaDB client |
 | `openssh-client`, `openssh-server`, `mosh` | SSH out, and optional key-only SSH/Mosh access into the container |
+
+</details>
+
+<details>
+<summary><strong>Polyglot toolchains, CLIs, and Linux monitoring (v1.7.2+)</strong></summary>
+
+| Toolchain / CLI | Version | Notes |
+|-----------------|---------|-------|
+| **Go** | 1.27.4 | `go`, `gofmt`; `GOROOT=/usr/local/go` |
+| **Rust** | 1.100.1 | `rustc`, `cargo`; installed to `/usr/local` (no rustup) |
+| **.NET SDK** | 10.0.404 | `dotnet`; `DOTNET_ROOT=/usr/share/dotnet` |
+| **Flutter / Dart** | 3.50.1 / 3.14.0 | Official linux/x64 SDK at `/opt/flutter`; **amd64 only** (no official linux/arm64 SDK) |
+| **uv** | 0.13.10 | `uv`, `uvx`; pip-installed |
+| **C / C++** | GCC/G++ 12.2 | `clang`, `lld`, `llvm`, `cmake`, `ninja-build`, `gdb`, `make`, `pkg-config`, `autoconf`, `automake`, GTK/X11/image dev headers |
+| **TypeScript** | 7.0.2 | `tsc`, `tsx` (already present) |
+| **Python** | 3.14.10 | `python3`, `pip`, `/usr/local/include/python3.14` headers |
+| **GitLab CLI** | 1.112.0 | `glab` |
+| **Bright Data CLI** | 0.4.1 | `bdata` / `brightdata` |
+| **Linux monitoring** | Debian bookworm | `htop`, `btop`, `iotop`, `sysstat` (`iostat`/`sar`), `lsof`, `strace`, `ncdu`, `iftop`, `nethogs`, `perf`, `pciutils`, `usbutils`, `lm-sensors`, `smartmontools`, `nvme-cli`, `tcpdump`, `mtr`, `dnsutils`, `net-tools` |
+
+The image also ships the host's Claude Code plugin set (27 installed, the same 20 enabled), the Bright Data skills, and the engineer skills. Flutter/Dart add significant image size and are skipped on arm64.
 
 </details>
 
@@ -1011,6 +1034,10 @@ holyclaude/
 | Claude Code session (OAuth, onboarding) | `/home/claude/.claude.json` | `./data/claude/.claude.json.persist` | **Yes** |
 | Git global and XDG configuration | `/home/claude/.gitconfig`, `/home/claude/.config/git` | `./data/claude/.gitconfig`, `./data/claude/.config/git` | **Yes** |
 | GitHub CLI configuration and authentication | `/home/claude/.config/gh` | `./data/claude/.config/gh` | **Yes** |
+| GitLab CLI configuration and authentication | `/home/claude/.config/glab-cli` | `./data/claude/.config/glab-cli` | **Yes** |
+| Bright Data CLI configuration, credentials, and skill state | `/home/claude/.config/brightdata-cli`, `/home/claude/.brightdata` | `./data/claude/.config/brightdata-cli`, `./data/claude/.brightdata` | **Yes** |
+| Claude Code plugins and marketplaces | `/home/claude/.claude/plugins` | `./data/claude/plugins` | **Yes** |
+| Engineer and Bright Data agent skills | `/home/claude/.claude/skills` and the other agent skill dirs | `./data/claude/skills` (and the agent dirs under `./data/claude`) | **Yes** |
 | Bash aliases | `/home/claude/.bash_aliases` | `./data/claude/.bash_aliases` | **Yes** |
 | Your code and projects | `/workspace` | `./workspace` | **Yes** |
 | CloudCLI account (web UI username/password) | `/home/claude/.cloudcli` | `./data/cloudcli` | **Yes** |
@@ -1023,6 +1050,9 @@ HolyClaude restores the saved Claude Code session before startup can create a fr
 - All your code in `./workspace`
 - Git global configuration, aliases, and XDG Git settings
 - GitHub CLI configuration and authentication
+- GitLab CLI configuration and authentication
+- Bright Data CLI configuration and credentials
+- Claude Code plugins, marketplaces, and agent skills
 - Bash aliases saved in `~/.bash_aliases`
 - The CloudCLI web account (username/password) — no new signup after a rebuild
 - Codex and Gemini file-based config and authentication stored below `/home/claude/.claude` (since v1.1.7). Cursor uses `.claude/.cursor` only when HolyClaude creates the managed alias; an existing real directory or custom link remains user-managed, so inspect and migrate it before relying on `.claude` persistence. Environment-provided keys remain in your Compose or host environment.
