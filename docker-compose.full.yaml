@@ -45,18 +45,18 @@ services:
       - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli  # CloudCLI account database; keep on local storage
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
       # --- SSH remote shell state ---
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/home/claude/.ssh
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/run/holyclaude-ssh/keys:ro
+      - holyclaude-ssh:/var/lib/holyclaude-ssh
       # The host directory is mounted read-write at ~/.ssh so you can edit
       # keys and config yourself; the same directory is mounted read-only for
       # sshd. On boot the container initializes authorized_keys, config,
       # known_hosts, and a default id_ed25519 pair when the directory is empty.
       # Keep private keys out of .claude and /workspace.
-      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/home/claude/.ssh
-      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/run/holyclaude-ssh/keys:ro
       # Persist host keys so SSH fingerprints stay stable after recreate.
-      - holyclaude-ssh:/var/lib/holyclaude-ssh
     environment:
       # --- Required ---
-      - TZ=UTC                                    # Your timezone (e.g., America/New_York)
+      - TZ=Asis/Bangkok			# Your timezone (e.g., America/New_York)
 
       # --- Performance ---
       - NODE_OPTIONS=--max-old-space-size=4096     # Node.js memory limit (MB)
