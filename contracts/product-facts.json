@@ -2,8 +2,8 @@
   "$schema": "./product-facts.v1.schema.json",
   "schemaVersion": 1,
   "release": {
-    "tag": "v1.7.3",
-    "dockerVersion": "1.7.3"
+    "tag": "v1.7.4",
+    "dockerVersion": "1.7.4"
   },
   "registries": {
     "dockerHub": {
@@ -159,11 +159,11 @@
     },
     {
       "id": "ssh",
-      "label": "Optional SSH",
+      "label": "SSH remote shell",
       "protocol": "tcp",
       "start": 22,
       "end": 22,
-      "publishedByDefault": false,
+      "publishedByDefault": true,
       "defaultBinding": "127.0.0.1"
     },
     {

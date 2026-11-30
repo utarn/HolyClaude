@@ -23,6 +23,7 @@ services:
       - "127.0.0.1:${HOLYCLAUDE_HOST_PORT:-3001}:3001"   # CloudCLI web UI, localhost only
       - "127.0.0.1:${HOLYCLAUDE_ANTIGRAVITY_PORT:-8080}:8080"  # Antigravity Claude proxy API + dashboard, localhost only
       - "127.0.0.1:51121:51121"  # Antigravity Google OAuth callback, localhost only
+      - "127.0.0.1:${HOLYCLAUDE_HOST_SSH_PORT:-2222}:22"  # SSH, key-only, localhost only (tunnels and rsync)
       # --- Uncomment ports as needed ---
       # - "127.0.0.1:3000:3000"  # Dev server (Next.js, Express)
       # - "127.0.0.1:4321:4321"  # Astro dev
@@ -30,7 +31,6 @@ services:
       # - "127.0.0.1:8787:8787"  # Wrangler dev
       # - "127.0.0.1:9229:9229"  # Node.js debugger
       # - "127.0.0.1:1455:1455"  # Codex auth callback port
-      # - "127.0.0.1:2222:22"    # Optional SSH, localhost/VPN only
       # - "127.0.0.1:60000-60010:60000-60010/udp"  # Optional Mosh UDP range
     volumes:
       # ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude} persists credential-bearing
@@ -44,11 +44,16 @@ services:
       - ${HOLYCLAUDE_HOST_CLAUDE_DIR:-./data/claude}:/home/claude/.claude
       - ${HOLYCLAUDE_HOST_CLOUDCLI_DIR:-./data/cloudcli}:/home/claude/.cloudcli  # CloudCLI account database; keep on local storage
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
-      # --- Optional SSH/Mosh remote shell state ---
-      # Keep authorized_keys outside .claude and /workspace. Mount it read-only.
-      # - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
-      # Persist host keys if you do not want SSH fingerprints to change after recreate.
-      # - holyclaude-ssh:/var/lib/holyclaude-ssh
+      # --- SSH remote shell state ---
+      # The host directory is mounted read-write at ~/.ssh so you can edit
+      # keys and config yourself; the same directory is mounted read-only for
+      # sshd. On boot the container initializes authorized_keys, config,
+      # known_hosts, and a default id_ed25519 pair when the directory is empty.
+      # Keep private keys out of .claude and /workspace.
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/home/claude/.ssh
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/run/holyclaude-ssh/keys:ro
+      # Persist host keys so SSH fingerprints stay stable after recreate.
+      - holyclaude-ssh:/var/lib/holyclaude-ssh
     environment:
       # --- Required ---
       - TZ=UTC                                    # Your timezone (e.g., America/New_York)
@@ -132,15 +137,18 @@ services:
       # all expands to claude,codex,gemini. opencode is full-image only.
       # - HOLYCLAUDE_DESLOPPIFY_SETUP=off
 
-      # --- SSH/Mosh remote shell (optional, disabled by default) ---
-      # Keep this behind localhost, VPN, Tailscale, or a firewall. Do not publish
-      # SSH/Mosh directly to the public internet.
-      # - HOLYCLAUDE_SSH_ENABLE=false
-      # - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/authorized_keys
+      # --- SSH remote shell (key-only, localhost by default) ---
+      # SSH starts only when the mounted host directory has at least one *.pub
+      # key. TCP and agent forwarding are enabled for tunnels, outbound ssh,
+      # and rsync. Keep this behind localhost, VPN, Tailscale, or a firewall;
+      # do not publish SSH or Mosh directly to the public internet.
+      - HOLYCLAUDE_SSH_ENABLE=true
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
       # - HOLYCLAUDE_SSH_HOST_KEYS_DIR=/var/lib/holyclaude-ssh/host_keys
+      # --- Optional Mosh UDP range (off by default) ---
       # - HOLYCLAUDE_MOSH_ENABLE=false
       # - HOLYCLAUDE_MOSH_UDP_START=60000
       # - HOLYCLAUDE_MOSH_UDP_END=60010
 
-# volumes:
-#   holyclaude-ssh:
+volumes:
+  holyclaude-ssh:

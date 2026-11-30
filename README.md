@@ -43,7 +43,7 @@ One command. Full AI development workstation. Claude Code, web UI, headless brow
 
 You know the drill. You want Claude Code. But you also want it in a browser. With a headless browser for screenshots and testing. With Playwright configured. With every AI CLI. With TypeScript, Python, deployment tools, database clients, GitHub CLI.
 
-v1.7.3 documents the durable GitHub CLI authentication paths (`~/.config/gh`), GitLab CLI (`~/.config/glab-cli`), and Bright Data CLI (`~/.config/brightdata-cli`, `~/.brightdata`) in every Compose profile and rebuilds the image. The v1.7.2 polyglot toolchain layer remains: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
+v1.7.4 adds rsync and enables key-only SSH on `127.0.0.1:2222`. The host SSH directory is mounted read-write at `~/.ssh` and initialized on boot with `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair, so you can add any number of public keys and use SSH tunnels, outbound SSH, and rsync. The v1.7.3 CLI authentication documentation and the v1.7.2 polyglot toolchain layer remain: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
 
 > [!WARNING]
 > Dependency scans still run. Accepted upstream vulnerabilities remain listed with their installed versions, raw severity and available fixes; acceptance does not mean fixed. Retained modified third-party artifacts are identified separately from official releases. HolyClaude source checks, artifact integrity and runtime tests still block delivery. See the [dependency policy](security/upstream-dependency-policy.json) and the release's scan evidence before deploying.
@@ -291,6 +291,7 @@ services:
       - "127.0.0.1:3001:3001"              # CloudCLI web UI, localhost only
       - "127.0.0.1:8080:8080"              # Antigravity Claude proxy API + dashboard, localhost only
       - "127.0.0.1:51121:51121"            # Antigravity Google OAuth callback, localhost only
+      - "127.0.0.1:2222:22"                # SSH, key-only, localhost only (tunnels and rsync)
     volumes:
       #
       # ./data/claude — Your settings, credentials, API keys, and Claude's memory.
@@ -312,12 +313,23 @@ services:
       #
       - ./data/cloudcli:/home/claude/.cloudcli
       #
+      # ./data/ssh — Mounted read-write at ~/.ssh so you can edit keys and
+      #              config yourself; the same directory is read-only for sshd.
+      #              On boot the container creates authorized_keys, config,
+      #              known_hosts, and a default id_ed25519 pair if empty.
+      #
+      - ./data/ssh:/home/claude/.ssh
+      - ./data/ssh:/run/holyclaude-ssh/keys:ro
+      - holyclaude-ssh:/var/lib/holyclaude-ssh   # Stable SSH host keys
+      #
       # ./workspace — Your code. All projects go here.
       #               Bind-mounted so you can access files from your host.
       #
       - ./workspace:/workspace
     environment:
       - TZ=UTC                             # Your timezone (e.g., America/New_York, Europe/London)
+      - HOLYCLAUDE_SSH_ENABLE=true         # sshd starts once ./data/ssh has keys
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
       #
       # The Antigravity dashboard treats Docker-published traffic as remote and
       # needs a WebUI password. The default is "holyclaude"; the active value is
@@ -329,6 +341,9 @@ services:
       #
       # Add your hostname if you open the dashboard by name instead of IP:
       # - ALLOWED_HOSTS=myhost
+
+volumes:
+  holyclaude-ssh:
 ```
 
 Then:
@@ -393,6 +408,7 @@ services:
       # Bound to localhost only.
       #
       - "127.0.0.1:51121:51121"
+      - "127.0.0.1:${HOLYCLAUDE_HOST_SSH_PORT:-2222}:22"  # SSH, key-only, localhost only
       #
       # Dev server ports — uncomment as needed.
       # These let you access dev servers running inside the container from your host browser.
@@ -403,7 +419,6 @@ services:
       # - "127.0.0.1:8787:8787"            # Wrangler (Cloudflare Workers)
       # - "127.0.0.1:9229:9229"            # Node.js debugger
       # - "127.0.0.1:1455:1455"            # Codex auth callback port
-      # - "127.0.0.1:2222:22"              # Optional SSH, localhost/VPN only
       # - "127.0.0.1:60000-60010:60000-60010/udp"  # Optional Mosh UDP range
     volumes:
       #
@@ -433,11 +448,14 @@ services:
       #
       - ${HOLYCLAUDE_HOST_WORKSPACE_DIR:-./workspace}:/workspace
       #
-      # OPTIONAL SSH/MOSH REMOTE SHELL
-      # Keep authorized_keys outside .claude and /workspace. Mount it read-only.
+      # SSH REMOTE SHELL
+      # The host directory is mounted read-write at ~/.ssh so you can edit
+      # keys and config yourself; the same directory is read-only for sshd.
+      # Add any number of *.pub files (or replace id_ed25519) and recreate.
       #
-      # - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
-      # - holyclaude-ssh:/var/lib/holyclaude-ssh
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/home/claude/.ssh
+      - ${HOLYCLAUDE_HOST_SSH_DIR:-./data/ssh}:/run/holyclaude-ssh/keys:ro
+      - holyclaude-ssh:/var/lib/holyclaude-ssh
     environment:
       #
       # TIMEZONE
@@ -517,18 +535,19 @@ services:
       # - HOLYCLAUDE_CODEX_CHAT_PERMISSION_MODE=acceptEdits
       # - HOLYCLAUDE_CODEX_CLI_PERMISSION_MODE=acceptEdits
       #
-      # SSH/MOSH REMOTE SHELL (optional, disabled by default)
-      # Keep this behind localhost, VPN, Tailscale, or a firewall.
+      # SSH REMOTE SHELL (key-only; starts once ~/.ssh has keys)
+      # TCP and agent forwarding are enabled for tunnels, outbound ssh, and
+      # rsync. Keep this behind localhost, VPN, Tailscale, or a firewall.
       #
-      # - HOLYCLAUDE_SSH_ENABLE=false
-      # - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/authorized_keys
+      - HOLYCLAUDE_SSH_ENABLE=true
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
       # - HOLYCLAUDE_SSH_HOST_KEYS_DIR=/var/lib/holyclaude-ssh/host_keys
       # - HOLYCLAUDE_MOSH_ENABLE=false
       # - HOLYCLAUDE_MOSH_UDP_START=60000
       # - HOLYCLAUDE_MOSH_UDP_END=60010
 
-# volumes:
-#   holyclaude-ssh:
+volumes:
+  holyclaude-ssh:
 ```
 
 Then:
@@ -541,8 +560,10 @@ If you want to change the host-side port or bind-mount paths without editing com
 
 ```dotenv
 HOLYCLAUDE_HOST_PORT=3003
+HOLYCLAUDE_HOST_SSH_PORT=2222
 HOLYCLAUDE_HOST_CLAUDE_DIR=./data/claude
 HOLYCLAUDE_HOST_CLOUDCLI_DIR=./data/cloudcli
+HOLYCLAUDE_HOST_SSH_DIR=./data/ssh
 HOLYCLAUDE_HOST_WORKSPACE_DIR=./workspace
 ```
 
@@ -605,8 +626,9 @@ The complete reference. Every variable, what it defaults to, what it does.
 | `HOLYCLAUDE_BRIGHTDATA_SKILLS` | `all` | Set to `off` to skip copying the baked Bright Data skills into per-agent skill directories |
 | `HOLYCLAUDE_CLAUDE_PLUGINS` | `all` | Set to `off` to skip installing/merging the vendored Claude Code plugin set and enabled settings |
 | `HOLYCLAUDE_DESLOPPIFY_SETUP` | `off` | Optional Desloppify global skill setup. Valid: `off`, `all`, `claude`, `codex`, `gemini`, `opencode`, or comma-separated subsets |
-| `HOLYCLAUDE_SSH_ENABLE` | `false` | Enables the optional `sshd` service when a safe `authorized_keys` mount is present |
-| `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Read-only public-key file for SSH login as `claude`; must not live under `.claude` or `/workspace` |
+| `HOLYCLAUDE_SSH_ENABLE` | `false` (Compose sets `true`) | Enables `sshd` when a safe key source is mounted |
+| `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Public-key file or directory of `*.pub` keys for SSH login as `claude`; Compose points it at the read-only `/run/holyclaude-ssh/keys` mount |
+| `HOLYCLAUDE_SSH_DIR` | `/home/claude/.ssh` | Container-side directory initialized at boot (`authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair) when the host directory is mounted there |
 | `HOLYCLAUDE_SSH_HOST_KEYS_DIR` | `/var/lib/holyclaude-ssh/host_keys` | Root-owned SSH host key directory; mount `/var/lib/holyclaude-ssh` to keep fingerprints stable after recreate |
 | `HOLYCLAUDE_MOSH_ENABLE` | `false` | Allows `mosh-server` for SSH sessions when UDP ports are mapped |
 | `HOLYCLAUDE_MOSH_UDP_START` | `60000` | First UDP port Mosh may use |
@@ -677,7 +699,7 @@ This is not a minimal container. This is an entire development workstation.
 | `imagemagick` | Image conversion (`convert`, `identify`, `mogrify`) |
 | `chromium` | Headless browser — screenshots and Playwright; `/usr/bin/chromium` stays the supported wrapper |
 | `psql`, `redis-cli`, `sqlite3`, `mysql`, `mysqldump` | Database clients; MySQL-compatible commands use Debian's MariaDB client |
-| `openssh-client`, `openssh-server`, `mosh` | SSH out, and optional key-only SSH/Mosh access into the container |
+| `openssh-client`, `openssh-server`, `mosh`, `rsync` | SSH out, key-only SSH/Mosh access into the container, and rsync transfers |
 
 </details>
 
@@ -981,7 +1003,7 @@ graph TB
 
 3. **First boot only** — `bootstrap.sh` copies default settings and the memory template, then creates `.holyclaude-bootstrapped`. Your customizations are safe from that point on.
 
-4. **s6-overlay takes over as PID 1** — This isn't supervisord. It's [s6-overlay](https://github.com/just-containers/s6-overlay), purpose-built for Docker. Supervises CloudCLI, the Antigravity Claude proxy, Xvfb, Claude session sync, and optional `sshd` when you explicitly enable it. Auto-restarts on crash. Forwards signals. Reaps zombies. Shuts down gracefully.
+4. **s6-overlay takes over as PID 1** — This isn't supervisord. It's [s6-overlay](https://github.com/just-containers/s6-overlay), purpose-built for Docker. Supervises CloudCLI, the Antigravity Claude proxy, Xvfb, Claude session sync, and `sshd` (started by the shipped Compose profiles once a public key is mounted). Auto-restarts on crash. Forwards signals. Reaps zombies. Shuts down gracefully.
 
 5. **CloudCLI serves the web UI** — Port 3001. Browser-based interface to Claude Code with project management, multiple sessions, and plugins (project stats + web terminal included).
 
@@ -1222,51 +1244,68 @@ sudo tailscale serve --bg --https=443 --set-path=/holyclaude http://127.0.0.1:30
 
 Use no trailing slash in `HOLYCLAUDE_BASE_PATH`. If you serve HolyClaude at the hostname root, leave this unset.
 
-### Optional SSH and Mosh
+### SSH, rsync, and Mosh
 
-HolyClaude also ships `sshd` and Mosh for people who want a direct terminal from a phone, laptop, NAS, or VPN connection. It is off by default. Nothing listens on port `22` unless you enable it.
+Every shipped Compose profile publishes key-only SSH on `127.0.0.1:2222`, mounts `./data/ssh` at `~/.ssh` read-write, and mounts the same directory read-only for `sshd`. `sshd` starts only when the mounted directory has at least one valid public key. On boot the container initializes `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair when the directory is empty, so you can edit keys and config on the host yourself.
 
 This is a remote shell into the same container that holds your `/workspace` and Claude state. Treat it like SSH to your dev box:
 
 - key-only login as `claude`
 - no password auth
 - no root login
-- no `authorized_keys` under `.claude` or `/workspace`
-- no public internet port forwarding
+- TCP and agent forwarding enabled for tunnels and outbound SSH
+- `PermitTunnel` (VPN-over-SSH) stays disabled
+- ports bound to localhost by default
 
-Safe setup shape:
+Setup shape (already in the shipped profiles):
 
 ```yaml
 services:
   holyclaude:
     ports:
       - "127.0.0.1:2222:22"
-      - "127.0.0.1:60000-60010:60000-60010/udp"
     volumes:
-      - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
+      - ./data/ssh:/home/claude/.ssh
+      - ./data/ssh:/run/holyclaude-ssh/keys:ro
       - holyclaude-ssh:/var/lib/holyclaude-ssh
     environment:
       - HOLYCLAUDE_SSH_ENABLE=true
-      - HOLYCLAUDE_MOSH_ENABLE=true
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
 
 volumes:
   holyclaude-ssh:
 ```
 
-Prepare the public key file on the host:
+Add any number of public keys on the host, then recreate the container:
 
 ```bash
 mkdir -p data/ssh
-cp ~/.ssh/id_ed25519.pub data/ssh/authorized_keys
+cp ~/.ssh/id_ed25519.pub ~/.ssh/work_ed25519.pub data/ssh/
+docker compose up -d
 ```
 
-Connect over SSH:
+Connect, tunnel, reach other servers, and transfer files:
 
 ```bash
 ssh -p 2222 claude@127.0.0.1
+ssh -p 2222 -L 5432:localhost:5432 claude@127.0.0.1          # forward a container service
+ssh -A -p 2222 claude@127.0.0.1 ssh user@other-host          # outbound via your agent
+rsync -avz -e 'ssh -p 2222' ./local/ claude@127.0.0.1:/workspace/local/
+rsync -avz -e 'ssh -p 2222' claude@127.0.0.1:/workspace/out/ ./out/
 ```
 
-Connect over Mosh when UDP is reachable:
+If the directory was empty on first boot, HolyClaude generated `data/ssh/id_ed25519`; connect with `ssh -i data/ssh/id_ed25519 -p 2222 claude@127.0.0.1`.
+
+> Mounting your real `~/.ssh` exposes every private key in it to the agent. The default `./data/ssh` keeps a separate key set. Point `HOLYCLAUDE_HOST_SSH_DIR` at another local directory if you want a different one.
+
+Mosh is still optional:
+
+```yaml
+ports:
+  - "127.0.0.1:60000-60010:60000-60010/udp"
+environment:
+  - HOLYCLAUDE_MOSH_ENABLE=true
+```
 
 ```bash
 mosh --ssh="ssh -p 2222" -p 60000:60010 claude@127.0.0.1

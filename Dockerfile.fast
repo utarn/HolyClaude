@@ -14,7 +14,7 @@ FROM ${BASE_IMAGE}
 
 ARG VARIANT=full
 ARG TARGETARCH
-ARG HOLYCLAUDE_VERSION=1.7.3
+ARG HOLYCLAUDE_VERSION=1.7.4
 
 # ---------- Delta build args (mirror Dockerfile) ----------
 ARG CHROMIUM_DEBIAN_VERSION_AMD64=156.0.8078.114-1~deb12u1
@@ -51,6 +51,13 @@ ARG GLAB_SHA256_ARM64=54a5fe7de0db23e34151c55e561c28e59e6ef6a7731f7d0ce8a00fa58c
 ARG BRIGHTDATA_CLI_VERSION=0.4.1
 
 USER root
+
+# ---------- rsync for SSH tunneling and remote data transfers ----------
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends rsync && \
+    command -v rsync >/dev/null && \
+    rsync --version >/dev/null && \
+    rm -rf /var/lib/apt/lists/*
 
 # ---------- Browser runtime: fork's security bump ----------
 RUN set -eux; \

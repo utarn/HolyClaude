@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.4] - 11/30/2026
+
+### Added
+
+- `rsync` in both image variants for pushing and pulling data over SSH.
+- Key-only SSH is published on `127.0.0.1:2222` by every shipped Compose profile and enabled when the mounted SSH directory has keys. TCP and agent forwarding support `ssh -L`/`-R` tunnels, outbound `ssh`, and rsync; `PermitTunnel` stays disabled.
+- The host SSH directory (`./data/ssh`, overridable with `HOLYCLAUDE_HOST_SSH_DIR`) is mounted read-write at `~/.ssh` and read-only at `/run/holyclaude-ssh/keys`. Boot initialization creates `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair when empty, and trusts any number of `*.pub` files.
+- `HOLYCLAUDE_SSH_DIR` and `HOLYCLAUDE_HOST_SSH_PORT` controls, plus a stable named volume for SSH host keys.
+
+### Changed
+
+- SSH is enabled by default in the shipped profiles but stays bound to localhost and inert until keys exist. CloudCLI remains at 1.37.3 due to the account-management support checks.
+
 ## [1.7.3] - 11/30/2026
 
 ### Changed

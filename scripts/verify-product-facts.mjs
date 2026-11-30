@@ -220,7 +220,7 @@ export function validateProductFacts(facts, schema) {
     ['antigravity-proxy', { protocol: 'tcp', start: 8080, end: 8080, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['antigravity-oauth-callback', { protocol: 'tcp', start: 51121, end: 51121, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['codex-auth-callback', { protocol: 'tcp', start: 1455, end: 1455, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
-    ['ssh', { protocol: 'tcp', start: 22, end: 22, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
+    ['ssh', { protocol: 'tcp', start: 22, end: 22, publishedByDefault: true, defaultBinding: '127.0.0.1' }],
     ['mosh', { protocol: 'udp', start: 60000, end: 60010, publishedByDefault: false, defaultBinding: '127.0.0.1' }],
   ]);
   for (const port of facts.ports) {
@@ -398,7 +398,9 @@ export function verifyProductSources(facts, root) {
   requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:8080:8080"/m, 'antigravity-proxy port does not match rootless Podman Compose');
   requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:51121:51121"/m, 'antigravity-oauth-callback port does not match rootless Podman Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:1455:1455"/m, 'codex-auth-callback port does not match full Compose');
-  requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:2222:22"/m, 'ssh port does not match full Compose');
+  requireMatch(activeComposeFiles[0], /^\s*-\s*"127\.0\.0\.1:2222:22"/m, 'ssh port does not match Compose');
+  requireMatch(fullCompose, /^\s*-\s*"127\.0\.0\.1:\$\{HOLYCLAUDE_HOST_SSH_PORT:-2222\}:22"/m, 'ssh port does not match full Compose');
+  requireMatch(activeComposeFiles[2], /^\s*-\s*"127\.0\.0\.1:2222:22"/m, 'ssh port does not match rootless Podman Compose');
   requireMatch(fullCompose, /^\s*#\s*-\s*"127\.0\.0\.1:60000-60010:60000-60010\/udp"/m, 'mosh port does not match full Compose');
   for (const source of activeComposeFiles) {
     if (!source.includes(`shm_size: ${facts.capabilityProfile.shmSize}`)) {

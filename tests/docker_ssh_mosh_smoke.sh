@@ -83,6 +83,7 @@ mkdir -p "$CLAUDE_DIR" "$WORKSPACE_DIR" "$SSH_DIR" "$SSH_STATE_DIR"
 CLAUDE_MOUNT="$(docker_bind_source "$CLAUDE_DIR")"
 WORKSPACE_MOUNT="$(docker_bind_source "$WORKSPACE_DIR")"
 SSH_AUTH_KEYS_MOUNT="$(docker_bind_source "$SSH_DIR/authorized_keys")"
+SSH_DIR_MOUNT="$(docker_bind_source "$SSH_DIR")"
 SSH_STATE_MOUNT="$(docker_bind_source "$SSH_STATE_DIR")"
 
 wait_for_cloudcli() {
@@ -123,10 +124,12 @@ start_ssh_container() {
     -e PGID="$(id -g)" \
     -e HOLYCLAUDE_SSH_ENABLE=true \
     -e HOLYCLAUDE_MOSH_ENABLE=true \
+    -e HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys \
     -p "127.0.0.1:${SSH_PORT}:22" \
     --mount "type=bind,source=$CLAUDE_MOUNT,target=/home/claude/.claude" \
     --mount "type=bind,source=$WORKSPACE_MOUNT,target=/workspace" \
-    --mount "type=bind,source=$SSH_AUTH_KEYS_MOUNT,target=/run/holyclaude-ssh/authorized_keys,readonly" \
+    --mount "type=bind,source=$SSH_DIR_MOUNT,target=/home/claude/.ssh" \
+    --mount "type=bind,source=$SSH_DIR_MOUNT,target=/run/holyclaude-ssh/keys,readonly" \
     --mount "type=bind,source=$SSH_STATE_MOUNT,target=/var/lib/holyclaude-ssh" \
     "$IMAGE" >/dev/null
 }
@@ -144,17 +147,21 @@ start_ssh_container_rw_keys() {
     "$IMAGE" >/dev/null
 }
 
-ssh_as() {
-  local user="$1"
-  shift
+ssh_as_key() {
+  local key="$1" user="$2"
+  shift 2
   ssh \
-    -i "$SSH_DIR/id_ed25519" \
+    -i "$key" \
     -p "$SSH_PORT" \
     -o BatchMode=yes \
     -o IdentitiesOnly=yes \
     -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile="$TMP_DIR/known_hosts" \
     "$user@127.0.0.1" "$@"
+}
+
+ssh_as() {
+  ssh_as_key "$SSH_DIR/id_ed25519" "$@"
 }
 
 wait_for_ssh() {
@@ -169,6 +176,8 @@ wait_for_ssh() {
 }
 
 ssh-keygen -q -t ed25519 -N '' -f "$SSH_DIR/id_ed25519"
+ssh-keygen -q -t ed25519 -N '' -f "$SSH_DIR/id_ed25519_second"
+cp "$SSH_DIR/id_ed25519.pub" "$SSH_DIR/id_ed25519_second.pub"
 cp "$SSH_DIR/id_ed25519.pub" "$SSH_DIR/authorized_keys"
 
 start_base_container
@@ -193,6 +202,13 @@ assert_no_sshd_listener
 start_ssh_container
 wait_for_cloudcli
 wait_for_ssh
+
+ssh_as_key "$SSH_DIR/id_ed25519_second" claude 'true'
+docker_cmd exec "$CONTAINER" test -f /home/claude/.ssh/config
+docker_cmd exec "$CONTAINER" test -f /home/claude/.ssh/known_hosts
+docker_cmd exec "$CONTAINER" rsync --version >/dev/null
+docker_cmd exec "$CONTAINER" grep -Eq '^AllowTcpForwarding yes$' /etc/ssh/sshd_config_holyclaude
+docker_cmd exec "$CONTAINER" grep -Eq '^AllowAgentForwarding yes$' /etc/ssh/sshd_config_holyclaude
 
 if [ "$(ssh_as claude 'id -un')" != "claude" ]; then
   echo "expected SSH login as claude" >&2

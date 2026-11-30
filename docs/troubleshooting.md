@@ -33,20 +33,23 @@ Do not add a trailing slash. If you serve HolyClaude at the hostname root, leave
 
 **Symptom:** `HOLYCLAUDE_SSH_ENABLE=true` is set, but port `22` is not listening inside the container.
 
-**Cause:** SSH fails closed when the public-key file is missing, empty, writable by `claude`, or mounted from an unsafe path such as `/home/claude/.claude` or `/workspace`.
+**Cause:** SSH fails closed when the key source is missing, empty, writable by `claude` without a read-only view, or mounted from an unsafe path such as `/home/claude/.claude` or `/workspace`.
 
-**Fix:** Mount a separate read-only public-key file:
+**Fix:** Mount the host SSH directory read-write at `~/.ssh` (so you can edit keys and config) and read-only for `sshd`:
 ```yaml
 volumes:
-  - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
+  - ./data/ssh:/home/claude/.ssh
+  - ./data/ssh:/run/holyclaude-ssh/keys:ro
 environment:
   - HOLYCLAUDE_SSH_ENABLE=true
+  - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
 ```
 
-Create it from a public key, not a private key:
+Add any number of public keys, or let boot initialization create a default key pair when the directory is empty:
 ```bash
 mkdir -p data/ssh
-cp ~/.ssh/id_ed25519.pub data/ssh/authorized_keys
+cp ~/.ssh/id_ed25519.pub data/ssh/
+# First boot with an empty data/ssh creates data/ssh/id_ed25519 and .pub
 ```
 
 Then recreate the container:

@@ -55,7 +55,7 @@ That's it. Open your browser, sign in, start building.
 
 🛠️ **50+ Dev Tools** — Node.js 26, Python 3, TypeScript, git, GitHub CLI, database clients (PostgreSQL, SQLite, Redis), deployment CLIs (Vercel, Wrangler, Netlify, Azure), and more. Netlify deployment remains available with its official dependency tree, including the optional architecture-specific local functions proxy.
 
-🔐 **Optional SSH/Mosh** — Key-only `sshd` and Mosh are installed in both variants, disabled by default, and meant for localhost/VPN/Tailscale access only
+🔐 **SSH, Mosh, and rsync** — Key-only `sshd` on `127.0.0.1:2222`, a host-mounted `~/.ssh` initialized on boot, and `rsync`; meant for localhost/VPN/Tailscale access only
 
 🔎 **Desloppify included** — The `desloppify` CLI ships in both images. It is passive by default and only scans when you run it.
 

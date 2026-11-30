@@ -27,6 +27,7 @@ services:
       - "127.0.0.1:3001:3001"
       - "127.0.0.1:8080:8080"  # Antigravity Claude proxy API + dashboard
       - "127.0.0.1:51121:51121"  # Antigravity Google OAuth callback, localhost only
+      - "127.0.0.1:2222:22"  # SSH, key-only, localhost only (tunnels and rsync)
     volumes:
       # This single mount persists credential-bearing CLI state. On boot the
       # image links these durable subpaths into /home/claude, so no extra
@@ -38,11 +39,21 @@ services:
       # Claude Code plugins and agent skills also live here.
       - ./data/claude:/home/claude/.claude:Z
       - ./data/cloudcli:/home/claude/.cloudcli:Z
+      # ./data/ssh is mounted read-write at ~/.ssh so you can edit keys and
+      # config yourself; the same directory is mounted read-only for sshd.
+      # The container initializes authorized_keys, config, known_hosts, and a
+      # default id_ed25519 pair when the directory is empty. Rootless Podman
+      # must still start the container as root for sshd to run.
+      - ./data/ssh:/home/claude/.ssh:Z
+      - ./data/ssh:/run/holyclaude-ssh/keys:ro,Z
+      - holyclaude-ssh:/var/lib/holyclaude-ssh
       - ./workspace:/workspace:Z
     environment:
       - TZ=UTC
       - PUID=1000
       - PGID=1000
+      - HOLYCLAUDE_SSH_ENABLE=true
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
       #
       # The Antigravity dashboard (port 8080) treats Podman-published traffic as
       # remote and needs a WebUI password. The default is "holyclaude"; the
@@ -55,3 +66,6 @@ services:
       # The proxy accepts localhost, IP literals, and explicitly listed hosts.
       # If you open the dashboard by hostname (e.g. http://myhost:8080), add it:
       # - ALLOWED_HOSTS=myhost
+
+volumes:
+  holyclaude-ssh:

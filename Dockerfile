@@ -189,14 +189,15 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     strace lsof iproute2 procps htop shellcheck dnsutils \
     # Database CLI tools
     postgresql-client redis-tools sqlite3 default-mysql-client \
-    # SSH/Mosh remote shell support (disabled by default)
-    openssh-client openssh-server mosh \
+    # SSH/Mosh/rsync remote shell support (key-only SSH; enabled by Compose)
+    openssh-client openssh-server mosh rsync \
     # Xvfb for headless Chrome
     xvfb \
     # Image processing
     imagemagick \
     # Sudo
     sudo \
+    && command -v rsync >/dev/null && rsync --version >/dev/null \
     && rm -rf /var/lib/apt/lists/*
 
 ARG YQ_VERSION=4.54.1
@@ -1035,6 +1036,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 # ---------- s6-overlay as PID 1 ----------
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-ARG HOLYCLAUDE_VERSION=1.7.3
+ARG HOLYCLAUDE_VERSION=1.7.4
 LABEL org.opencontainers.image.source=https://github.com/CoderLuii/HolyClaude
 LABEL org.opencontainers.image.version=${HOLYCLAUDE_VERSION}

@@ -26,8 +26,10 @@ Docker Compose also supports a local `.env` file for variable interpolation. Hol
 |----------|---------|-------------|
 | `HOLYCLAUDE_HOST_PORT` | `3001` | Localhost port mapped to container port `3001` |
 | `HOLYCLAUDE_ANTIGRAVITY_PORT` | `8080` | Localhost port mapped to the Antigravity Claude proxy on container port `8080` |
+| `HOLYCLAUDE_HOST_SSH_PORT` | `2222` | Localhost port mapped to the container SSH server on port `22` |
 | `HOLYCLAUDE_HOST_CLAUDE_DIR` | `./data/claude` | Host path bind-mounted to `/home/claude/.claude` |
 | `HOLYCLAUDE_HOST_CLOUDCLI_DIR` | `./data/cloudcli` | Host path bind-mounted to `/home/claude/.cloudcli` |
+| `HOLYCLAUDE_HOST_SSH_DIR` | `./data/ssh` | Host directory of public keys mounted read-only at `/run/holyclaude-ssh/keys` |
 | `HOLYCLAUDE_HOST_WORKSPACE_DIR` | `./workspace` | Host path bind-mounted to `/workspace` |
 
 ### Core
@@ -93,16 +95,19 @@ Only needed if your volumes are on a network share (Samba, NAS, etc.):
 | `CHOKIDAR_USEPOLLING` | (unset) | Set to `1` — enables polling for file watchers |
 | `WATCHFILES_FORCE_POLLING` | (unset) | Set to `true` — enables polling for Python watchers |
 
-### SSH and Mosh Remote Shell
+### SSH, Mosh, and rsync
 
-SSH and Mosh are installed in both variants, but the server path is closed by default. Nothing listens on port `22` unless you set `HOLYCLAUDE_SSH_ENABLE=true` and mount a valid public-key file from a safe location.
+SSH, Mosh, `openssh-client`, and `rsync` are installed in both variants. Every shipped Compose profile publishes key-only SSH on `127.0.0.1:2222`, mounts the host SSH directory read-write at `/home/claude/.ssh`, and mounts the same directory read-only at `/run/holyclaude-ssh/keys` for `sshd`. `sshd` starts only when the read-only view contains at least one valid `*.pub` file or an `authorized_keys` file. With no keys, the port mapping is inert and a warning is logged.
 
-Do not put SSH authorization files under `/home/claude/.claude`, `/home/claude`, or `/workspace`. Those paths are writable runtime state. Use a separate read-only mount.
+On boot, when `/home/claude/.ssh` is a mounted directory, HolyClaude initializes `authorized_keys`, `config`, and `known_hosts` (mode `0600`) and generates a default `id_ed25519`/`id_ed25519.pub` pair if no keys exist. The files are owned by `PUID`/`PGID`, so edit them from the host and recreate the container. Do not put private keys under `/home/claude/.claude` or `/workspace`; those paths are writable runtime state.
+
+The generated `sshd_config` allows key-only login as `claude`, disables passwords and root login, and enables TCP and agent forwarding. That supports `ssh -L`/`-R` tunnels, outbound `ssh` to another server (with `-A` agent forwarding or keys created inside the container), and `rsync` over SSH in either direction. `PermitTunnel` stays disabled.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `HOLYCLAUDE_SSH_ENABLE` | `false` | Enables the optional `sshd` service |
-| `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Public-key file copied into a root-owned `AuthorizedKeysFile` path before `sshd` starts |
+| `HOLYCLAUDE_SSH_ENABLE` | `false` (Compose profiles set `true`) | Enables the `sshd` service when a safe key source is mounted |
+| `HOLYCLAUDE_SSH_AUTHORIZED_KEYS` | `/run/holyclaude-ssh/authorized_keys` | Public-key file **or directory** of `*.pub` files, copied into a root-owned `AuthorizedKeysFile` path before `sshd` starts. Compose points this at the read-only `/run/holyclaude-ssh/keys` view |
+| `HOLYCLAUDE_SSH_DIR` | `/home/claude/.ssh` | Writable SSH directory initialized on boot when a host directory is mounted there |
 | `HOLYCLAUDE_SSH_HOST_KEYS_DIR` | `/var/lib/holyclaude-ssh/host_keys` | Root-owned host-key directory. Mount `/var/lib/holyclaude-ssh` to keep SSH fingerprints stable after recreate |
 | `HOLYCLAUDE_MOSH_ENABLE` | `false` | Allows `mosh-server` for SSH sessions |
 | `HOLYCLAUDE_MOSH_UDP_START` | `60000` | First UDP port Mosh may use |
@@ -115,19 +120,45 @@ services:
   holyclaude:
     ports:
       - "127.0.0.1:2222:22"
-      - "127.0.0.1:60000-60010:60000-60010/udp"
+      - "127.0.0.1:60000-60010:60000-60010/udp"   # only if you enable Mosh
     volumes:
-      - ./data/ssh/authorized_keys:/run/holyclaude-ssh/authorized_keys:ro
+      - ./data/ssh:/home/claude/.ssh
+      - ./data/ssh:/run/holyclaude-ssh/keys:ro
       - holyclaude-ssh:/var/lib/holyclaude-ssh
     environment:
       - HOLYCLAUDE_SSH_ENABLE=true
-      - HOLYCLAUDE_MOSH_ENABLE=true
+      - HOLYCLAUDE_SSH_AUTHORIZED_KEYS=/run/holyclaude-ssh/keys
+      # - HOLYCLAUDE_MOSH_ENABLE=true
 
 volumes:
   holyclaude-ssh:
 ```
 
-Keep these ports bound to localhost, a VPN interface, Tailscale, or a firewall-restricted address. Public SSH/Mosh exposure is not a supported default.
+Add keys on the host, then recreate the container:
+
+```bash
+mkdir -p data/ssh
+cp ~/.ssh/id_ed25519.pub ~/.ssh/work_ed25519.pub data/ssh/
+docker compose up -d
+```
+
+If `./data/ssh` was empty on first boot, use the generated key:
+
+```bash
+ssh -i data/ssh/id_ed25519 -p 2222 claude@127.0.0.1
+```
+
+Connect, tunnel, and transfer:
+
+```bash
+ssh -p 2222 claude@127.0.0.1
+ssh -p 2222 -L 5432:localhost:5432 claude@127.0.0.1          # tunnel
+ssh -A -p 2222 claude@127.0.0.1 ssh user@other-host          # outbound via your agent
+rsync -avz -e 'ssh -p 2222' ./local/ claude@127.0.0.1:/workspace/local/
+rsync -avz -e 'ssh -p 2222' claude@127.0.0.1:/workspace/out/ ./out/
+```
+
+Keep these ports bound to localhost, a VPN interface, Tailscale, or a firewall-restricted address. Public SSH/Mosh exposure is not a supported default. Mounting your real `~/.ssh` exposes its private keys to the agent; the default `./data/ssh` keeps a separate key set.
 
 ### Rootless Podman
 
@@ -322,6 +353,7 @@ Do not mount `/home` or `/home/claude`. `/home/claude/.local` is image-owned and
 | `/home/claude/.claude/plugins` | `./data/claude/plugins` | Vendored Claude Code plugins and marketplace worktrees |
 | `/home/claude/.config/antigravity-proxy` | `./data/claude/.config/antigravity-proxy` | Migrated and symlinked; holds the Antigravity proxy config, Google account OAuth data, and usage history |
 | `/home/claude/.cloudcli` | `./data/cloudcli` | CloudCLI web account database (username/password). Persisted by default in every shipped compose profile; keep SQLite state on local storage, not SMB, NFS, or a NAS share. A local named volume also works. |
+| `/home/claude/.ssh` | `./data/ssh` | Bind-mounted read-write and initialized on boot with `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair; the same directory is also mounted read-only for `sshd` |
 | `/workspace` | `./workspace` | Bind mount for projects and working files |
 | `/home/claude/.local` | None | Application files are image-owned and replaced by image upgrades |
 
@@ -333,8 +365,8 @@ Environment variables and secrets configured in Compose remain host/Compose conf
 |-----------|---------------|---------|
 | `./data/claude` | `/home/claude/.claude` | Settings, credentials, memory, API tokens |
 | `./workspace` | `/workspace` | Your code and projects |
-| `./data/ssh/authorized_keys` | `/run/holyclaude-ssh/authorized_keys` | Optional read-only SSH public keys file |
-| `holyclaude-ssh` | `/var/lib/holyclaude-ssh` | Optional named volume for stable SSH host keys |
+| `./data/ssh` | `/home/claude/.ssh` and `/run/holyclaude-ssh/keys` | Read-write SSH keys/config for you; the same directory read-only for `sshd` |
+| `holyclaude-ssh` | `/var/lib/holyclaude-ssh` | Named volume for stable SSH host keys |
 | `./data/cloudcli` | `/home/claude/.cloudcli` | Default local bind mount for the CloudCLI account database |
 | `cloudcli-data` | `/home/claude/.cloudcli` | Optional local named-volume alternative to the bind mount |
 
@@ -376,7 +408,7 @@ If you opt in, put its configuration and data beneath a persistent directory, su
 | `127.0.0.1:3001` | CloudCLI web UI | Exposed on the Docker host only |
 | `127.0.0.1:8080` | Antigravity Claude proxy API and dashboard | Exposed on the Docker host only |
 | `127.0.0.1:51121` | Antigravity Google OAuth callback | Exposed on the Docker host only |
-| `127.0.0.1:2222 -> 22` | Optional SSH | Commented out |
+| `127.0.0.1:2222 -> 22` | SSH remote shell (key-only) | Exposed on the Docker host only; active once keys are mounted |
 | `127.0.0.1:60000-60010/udp` | Optional Mosh UDP range | Commented out |
 | `3000` | Dev server (Next.js, Express) | Commented out |
 | `4321` | Astro dev server | Commented out |

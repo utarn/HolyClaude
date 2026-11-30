@@ -64,8 +64,60 @@ is_read_only_mount_path() {
     findmnt -no OPTIONS -T "$1" 2>/dev/null | tr ',' '\n' | grep -Fxq ro
 }
 
+is_mount_path() {
+    command -v findmnt >/dev/null 2>&1 || return 1
+    [ "$(findmnt -no TARGET -T "$1" 2>/dev/null)" = "$1" ]
+}
+
 disable_sshd_service() {
     rm -f /etc/s6-overlay/user-bundles.d/user/contents.d/sshd 2>/dev/null || true
+}
+
+initialize_user_ssh_dir() {
+    local ssh_dir="${HOLYCLAUDE_SSH_DIR:-$CLAUDE_HOME/.ssh}"
+    local key_file
+
+    case "$ssh_dir" in
+        /*) ;;
+        *)
+            echo "[entrypoint] WARNING: HOLYCLAUDE_SSH_DIR must be an absolute path; skipping SSH directory initialization"
+            return 0
+            ;;
+    esac
+
+    # Only initialize a directory that is actually mounted. Without a mount,
+    # anything written here would disappear with the container.
+    if [ ! -d "$ssh_dir" ] || ! is_mount_path "$ssh_dir"; then
+        echo "[entrypoint] SSH directory is not mounted; skipping initialization: $ssh_dir"
+        return 0
+    fi
+
+    chown_if_root "$PUID:$PGID" "$ssh_dir" 2>/dev/null || true
+    chmod 0700 "$ssh_dir" 2>/dev/null || true
+
+    for key_file in authorized_keys config known_hosts; do
+        if [ ! -e "$ssh_dir/$key_file" ]; then
+            : > "$ssh_dir/$key_file" ||
+                echo "[entrypoint] WARNING: could not create $ssh_dir/$key_file"
+        fi
+        chown_if_root "$PUID:$PGID" "$ssh_dir/$key_file" 2>/dev/null || true
+        chmod 0600 "$ssh_dir/$key_file" 2>/dev/null || true
+    done
+
+    # Give an empty mounted directory a usable key pair. Existing keys are
+    # left untouched so the operator can manage public/private keys directly.
+    if ! find "$ssh_dir" -mindepth 1 -maxdepth 1 -type f \
+        \( -name 'id_*' -o -name '*.pub' \) -print -quit | grep -q .; then
+        if ssh-keygen -q -t ed25519 -N '' -C "holyclaude@${HOSTNAME:-holyclaude}" \
+            -f "$ssh_dir/id_ed25519"; then
+            chown_if_root "$PUID:$PGID" "$ssh_dir/id_ed25519" "$ssh_dir/id_ed25519.pub" 2>/dev/null || true
+            chmod 0600 "$ssh_dir/id_ed25519" 2>/dev/null || true
+            chmod 0644 "$ssh_dir/id_ed25519.pub" 2>/dev/null || true
+            echo "[entrypoint] Initialized SSH key pair: $ssh_dir/id_ed25519"
+        else
+            echo "[entrypoint] WARNING: could not initialize an SSH key pair in $ssh_dir"
+        fi
+    fi
 }
 
 configure_remote_shell() {
@@ -75,6 +127,7 @@ configure_remote_shell() {
     SSH_AUTH_KEYS_TARGET="$SSH_AUTH_KEYS_DIR/claude"
     SSHD_CONFIG="/etc/ssh/sshd_config_holyclaude"
 
+    initialize_user_ssh_dir
     disable_sshd_service
     rm -f "$MOSH_ENV" 2>/dev/null || true
 
@@ -101,8 +154,13 @@ configure_remote_shell() {
         return 0
     fi
 
-    if [ ! -s "$SSH_AUTH_KEYS_SOURCE" ]; then
-        echo "[entrypoint] WARNING: SSH enabled but $SSH_AUTH_KEYS_SOURCE is missing or empty; SSH stays disabled"
+    if [ ! -e "$SSH_AUTH_KEYS_SOURCE" ]; then
+        echo "[entrypoint] WARNING: SSH enabled but $SSH_AUTH_KEYS_SOURCE is missing; SSH stays disabled"
+        return 0
+    fi
+
+    if [ ! -f "$SSH_AUTH_KEYS_SOURCE" ] && [ ! -d "$SSH_AUTH_KEYS_SOURCE" ]; then
+        echo "[entrypoint] WARNING: SSH authorized_keys source must be a regular file or a directory: $SSH_AUTH_KEYS_SOURCE"
         return 0
     fi
 
@@ -116,8 +174,28 @@ configure_remote_shell() {
         return 0
     fi
 
+    SSH_KEYS_RAW="$(mktemp)"
     SSH_KEYS_TMP="$(mktemp)"
-    grep -Ev '^[[:space:]]*(#|$)' "$SSH_AUTH_KEYS_SOURCE" > "$SSH_KEYS_TMP" || true
+    if [ -d "$SSH_AUTH_KEYS_SOURCE" ]; then
+        # Trust every regular *.pub file (plus an optional authorized_keys file)
+        # in the directory so operators can add any number of public keys.
+        if ! find "$SSH_AUTH_KEYS_SOURCE" -mindepth 1 -maxdepth 1 -type f \
+            \( -name '*.pub' -o -name 'authorized_keys' \) -print0 |
+            sort -z |
+            while IFS= read -r -d '' key_file; do
+                cat -- "$key_file" || exit 1
+                printf '\n'
+            done > "$SSH_KEYS_RAW"; then
+            echo "[entrypoint] WARNING: could not read SSH public keys from $SSH_AUTH_KEYS_SOURCE; SSH stays disabled"
+            rm -f "$SSH_KEYS_RAW" "$SSH_KEYS_TMP"
+            return 0
+        fi
+    else
+        cat -- "$SSH_AUTH_KEYS_SOURCE" > "$SSH_KEYS_RAW"
+    fi
+
+    grep -Ev '^[[:space:]]*(#|$)' "$SSH_KEYS_RAW" > "$SSH_KEYS_TMP" || true
+    rm -f "$SSH_KEYS_RAW"
 
     if [ ! -s "$SSH_KEYS_TMP" ]; then
         echo "[entrypoint] WARNING: SSH authorized_keys has no public keys; SSH stays disabled"
@@ -186,8 +264,8 @@ PubkeyAuthentication yes
 PermitEmptyPasswords no
 AllowUsers claude
 X11Forwarding no
-AllowTcpForwarding no
-AllowAgentForwarding no
+AllowTcpForwarding yes
+AllowAgentForwarding yes
 PermitTunnel no
 GatewayPorts no
 UsePAM yes
