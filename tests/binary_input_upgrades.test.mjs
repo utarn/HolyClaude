@@ -49,7 +49,7 @@ test('updates runtime Node while preserving custom builder provenance', () => {
 
 test('pins the verified native binary candidates and runtime contracts', () => {
   for (const expected of [
-    'ARG CLAUDE_CODE_VERSION=2.1.325',
+    'ARG CLAUDE_CODE_VERSION=2.1.336',
     'ARG GITHUB_CLI_VERSION=2.103.3',
     'ARG GITHUB_CLI_PACKAGE_SHA256_AMD64=e3bafef96328d1a67de3a968bdfe1cc2ffd58cf6aba8b5e201356897ed06bb3d',
     'ARG GITHUB_CLI_PACKAGE_SHA256_ARM64=cac3ff84b60b68e64cca69f31f303210c26320361cc3286b773655d4226b7b06',
@@ -62,10 +62,10 @@ test('pins the verified native binary candidates and runtime contracts', () => {
     'ARG JUNIE_ARCHIVE_SHA256_ARM64=f8ce8f3149efcf74cbf96ed12690c1a91132235a09bf3f805066455af0e4ff15',
   ]) assert.ok(dockerfile.includes(expected), `Dockerfile should bind ${expected}`);
 
-  assert.equal(productFacts.aiClis.find((cli) => cli.id === 'claude-code')?.version, '2.1.325');
+  assert.equal(productFacts.aiClis.find((cli) => cli.id === 'claude-code')?.version, '2.1.336');
   assert.equal(productFacts.aiClis.find((cli) => cli.id === 'cursor-agent')?.version, '2026.09.15-d2fe57e');
   assert.equal(productFacts.aiClis.find((cli) => cli.id === 'junie')?.version, '4011.1');
-  assert.match(runtimeChecks, /require_eq "Claude Code version"[^\n]+"2\.1\.325"/);
+  assert.match(runtimeChecks, /require_eq "Claude Code version"[^\n]+"2\.1\.336"/);
   assert.match(runtimeChecks, /require_eq "GitHub CLI version"[^\n]+"2\.103\.3"/);
   assert.match(runtimeChecks, /require_eq "Cursor Agent build"[^\n]+"2026\.09\.15-d2fe57e"/);
   assert.match(runtimeChecks, /require_eq "Junie build"[^\n]+"4011\.1"/);
@@ -108,7 +108,7 @@ test('updates the optional Docker CLI and Compose plugin from signed repository 
 });
 
 test('uses the current signed Chromium 156 Bookworm security binaries', () => {
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.114-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.114-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.129-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.129-1~deb12u1/);
   assert.doesNotMatch(dockerfile, /153\.0\.8010\.52-1~deb12u1/);
 });

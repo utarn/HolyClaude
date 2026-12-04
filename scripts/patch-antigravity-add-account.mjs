@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-// antigravity-claude-proxy 3.2.0 binds the dashboard's Add Account button as
+// antigravity-claude-proxy 3.2.1 binds the dashboard's Add Account button as
 // `@click="addAccountWeb"`. Alpine passes the click event as the first
 // argument, so the OAuth request becomes:
 //   /api/auth/url?email=%5Bobject%20PointerEvent%5D

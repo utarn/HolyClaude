@@ -8,7 +8,7 @@ HolyClaude source checks, artifact integrity and runtime tests still block deliv
 ## Selected maintenance updates
 
 Node advances to 26.13.1 in the runtime image. The FFmpeg builder stays at
-26.9.0, and the retained Cursor launcher uses the shared 26.13.1 runtime. Claude Code 2.1.325,
+26.9.0, and the retained Cursor launcher uses the shared 26.13.1 runtime. Claude Code 2.1.336,
 Gemini CLI 0.68.0 and Codex 0.169.0 use official upstream payloads. Their
 credential-free version and command contracts remain part of native validation.
 

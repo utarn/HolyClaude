@@ -289,8 +289,8 @@ assert_runtime_identity() {
   test -x /usr/bin/chromium
   test -x /usr/lib/chromium/chromium
   case "$(uname -m)" in
-    x86_64) chromium_debian_version="156.0.8078.114-1~deb12u1" ;;
-    aarch64) chromium_debian_version="156.0.8078.114-1~deb12u1" ;;
+    x86_64) chromium_debian_version="156.0.8078.129-1~deb12u1" ;;
+    aarch64) chromium_debian_version="156.0.8078.129-1~deb12u1" ;;
     *) fail "unsupported Chromium architecture: $(uname -m)" ;;
   esac
   require_eq "Chromium Debian package version" "$(dpkg-query -W -f='${Version}' chromium)" "$chromium_debian_version"
@@ -318,7 +318,7 @@ assert_runtime_identity() {
   require_eq "tree-sitter language pack" "$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("tree-sitter-language-pack"))')" "1.23.1"
   require_eq "tqdm package version" "$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("tqdm"))')" "4.70.1"
   require_eq "fzf version" "$(fzf --version | awk '{print $1}')" "0.74.5"
-  require_eq "Claude Code version" "$(claude --version | awk '{print $1}')" "2.1.325"
+  require_eq "Claude Code version" "$(claude --version | awk '{print $1}')" "2.1.336"
   require_eq "GitHub CLI version" "$(gh --version | awk 'NR == 1 {print $3}')" "2.103.3"
   require_eq "Cursor Agent build" "$(cursor-agent --version)" "2026.09.15-d2fe57e"
   local web_terminal_esbuild_arch

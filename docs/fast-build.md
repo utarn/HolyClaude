@@ -25,7 +25,7 @@ fork scripts/config.
 
 ## What the overlay applies
 
-- Chromium `156.0.8078.114-1~deb12u1` (pinned SHA-256s)
+- Chromium `156.0.8078.129-1~deb12u1` (pinned SHA-256s)
 - Claude Code bypass-permission wrapper
 - Antigravity CLI (full only) and Antigravity Claude proxy (both)
 - engineer-skills pinned commit (both)

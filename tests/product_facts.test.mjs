@@ -36,14 +36,14 @@ function assertBuildCandidateDependsOnValidation(source) {
 
 test('accepts the committed product facts and runtime sources', () => {
   assert.doesNotThrow(() => validateProductFacts(facts, schema));
-  assert.doesNotThrow(() => validateExpectedRelease(facts, 'v1.7.4'));
+  assert.doesNotThrow(() => validateExpectedRelease(facts, 'v1.7.5'));
   assert.doesNotThrow(() => verifyProductSources(facts, process.cwd()));
 });
 
 test('rejects product facts for another release ref', () => {
   assert.throws(
     () => validateExpectedRelease(facts, 'v1.5.4'),
-    /release v1\.7\.4 does not match expected v1\.5\.4/,
+    /release v1\.7\.5 does not match expected v1\.5\.4/,
   );
 });
 
@@ -208,8 +208,9 @@ test('public documentation matches the product facts contract', () => {
   const memories = memoryFiles.join('\n');
 
   assert.match(readme, /contracts\/product-facts\.json/);
-  assert.match(readme, /v1\.7\.4 adds rsync and enables key-only SSH on `127\.0\.0\.1:2222`/);
-  assert.match(readme, /\| \*\*Claude Code\*\* \| `claude` \| 2\.1\.325 \|/);
+  assert.match(readme, /v1\.7\.5 updates `antigravity-claude-proxy` to 3\.2\.1 and Claude Code to 2\.1\.336/);
+  assert.match(readme, /re-pins Debian Chromium to 156\.0\.8078\.129/);
+  assert.match(readme, /\| \*\*Claude Code\*\* \| `claude` \| 2\.1\.336 \|/);
   assert.match(readme, /\| \*\*OpenAI Codex\*\* \| `codex` \| 0\.169\.0 \|/);
   assert.match(readme, /\| \*\*Cursor\*\* \| `cursor` \| `2026\.09\.15-d2fe57e` \|/);
   assert.match(readme, /Python and Node 1\.64\.1 are baked into both images/);
@@ -233,7 +234,7 @@ test('public documentation matches the product facts contract', () => {
   }
   assert.doesNotMatch(memories, /Playwright Chromium build 1228/);
   assert.match(memories, /Debian Chromium 156\.0\.8078/);
-  assert.match(memories, /\| \*\*Claude Code\*\* \| `claude` \| 2\.1\.325 \|/);
+  assert.match(memories, /\| \*\*Claude Code\*\* \| `claude` \| 2\.1\.336 \|/);
   assert.match(memories, /\| \*\*Gemini CLI\*\* \| `gemini` \| 0\.68\.0 \|/);
   for (const memory of memoryFiles) {
     assert.match(memory, /\| \*\*OpenAI Codex\*\* \| `codex` \| 0\.169\.0 \|/);

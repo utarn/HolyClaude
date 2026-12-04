@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.5] - 12/04/2026
+
+### Changed
+
+- Updated `antigravity-claude-proxy` to 3.2.1 in both variants. The existing Add Account build-time patch still applies to the upstream binding.
+- Updated the pinned Debian Chromium security packages to 156.0.8078.129-1~deb12u1 on AMD64 and ARM64 after the previous 114 revision left the Bookworm security archive.
+- Updated Claude Code to 2.1.336 in both variants. The fast overlay replaces only the underlying pinned binary on the fixed upstream base and keeps the bypass-permission wrapper.
+- CloudCLI remains at 1.37.3 because newer upstream releases still do not pass the account-management support checks.
+
 ## [1.7.4] - 11/30/2026
 
 ### Added
@@ -42,7 +51,7 @@
 - Persisted the CloudCLI web account database (`/home/claude/.cloudcli`) in the Quick Start and Full compose profiles with a `./data/cloudcli` bind mount (`HOLYCLAUDE_HOST_CLOUDCLI_DIR` in the Full profile). Container recreation no longer clears the username/password. The rootless Podman profile already mounted this path.
 - Claude Code now accepts bypass permissions everywhere: the shipped `settings.json` uses `permissions.defaultMode: bypassPermissions`, and a `claude` wrapper prepends `--dangerously-skip-permissions` for CloudCLI terminals, CloudCLI SDK chats, and SSH shells. `HOLYCLAUDE_CLAUDE_BYPASS_PERMISSIONS=0` opts out.
 - Replaced the default Claude settings with the local Antigravity proxy endpoint (`http://localhost:8080`), the placeholder token `1234`, Gemini 4 Neon model aliases (opus → `gemini-4-neon-xhigh`, sonnet → `gemini-4-neon-high`, haiku → `gemini-4-neon-medium`), connector/bundled-skill disabling, thinking/effort defaults, and the documented notification hooks.
-- Added `antigravity-claude-proxy` 3.2.0 to both variants from a checksum-pinned npm tarball, started automatically by s6 on container port `8080`. Compose publishes it as `127.0.0.1:8080` by default.
+- Added `antigravity-claude-proxy` 3.2.1 to both variants from a checksum-pinned npm tarball, started automatically by s6 on container port `8080`. Compose publishes it as `127.0.0.1:8080` by default.
 - Persisted Antigravity proxy accounts, config, and usage history by linking `~/.config/antigravity-proxy` into the durable `.claude` mount.
 - Added the Antigravity CLI (`agy` 1.5.19) to the full image.
 - Added a pinned `utarn/engineer-skills` copy and boot-time installation into the Claude, Codex/agents, Gemini, Antigravity, Cursor, and Copilot skill directories. `HOLYCLAUDE_ENGINEER_SKILLS=off` skips the copies.

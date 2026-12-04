@@ -231,7 +231,7 @@ test('ships the Antigravity Claude proxy as a pinned, auto-started service', () 
   const compose = readFileSync('docker-compose.yaml', 'utf8');
   const podmanCompose = readFileSync('docker-compose.podman-rootless.yaml', 'utf8');
 
-  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_VERSION=3\.2\.0/);
+  assert.match(dockerfile, /ARG ANTIGRAVITY_PROXY_VERSION=3\.2\.1/);
   assert.doesNotMatch(dockerfile, /ANTIGRAVITY_PROXY_ARCHIVE_SHA256/);
   assert.doesNotMatch(dockerfile, /ANTIGRAVITY_PROXY_NPM_INTEGRITY/);
   assert.match(dockerfile, /antigravity-claude-proxy-\$\{ANTIGRAVITY_PROXY_VERSION\}\.tgz/);
@@ -251,8 +251,8 @@ test('ships the Antigravity Claude proxy as a pinned, auto-started service', () 
   assert.match(persistence, /"\$DEFAULT_XDG\/antigravity-proxy"/);
   assert.match(persistence, /"\$DURABLE_ROOT\/\.config\/antigravity-proxy"/);
   assert.match(persistence, /accounts\.json/);
-  assert.match(immutable, /name: Antigravity Claude Proxy\r?\n    version: 3\.2\.0/);
-  assert.match(notices, /antigravity-claude-proxy 3\.2\.0: MIT/);
+  assert.match(immutable, /name: Antigravity Claude Proxy\r?\n    version: 3\.2\.1/);
+  assert.match(notices, /antigravity-claude-proxy 3\.2\.1: MIT/);
   assert.match(readme, /http:\/\/localhost:8080/);
   assert.match(configuration, /HOLYCLAUDE_ANTIGRAVITY_PORT/);
 });

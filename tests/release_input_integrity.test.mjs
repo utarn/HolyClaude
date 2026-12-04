@@ -55,10 +55,10 @@ test('runtime CloudCLI and Netlify version checks match the selected release inp
 });
 
 test('verified direct dependency pins match build, runtime, product, and immutable assertions', () => {
-  for (const version of ['12.16.1', '4.157.0', '4.70.1', '1.23.1', '3.11.2', '0.54.0', '0.74.5', '2.1.325']) {
+  for (const version of ['12.16.1', '4.157.0', '4.70.1', '1.23.1', '3.11.2', '0.54.0', '0.74.5', '2.1.336']) {
     assert.ok(browserRuntimeChecks.includes(version), `runtime checks should contain ${version}`);
   }
-  assert.equal(productFacts.aiClis.find((cli) => cli.id === 'claude-code')?.version, '2.1.325');
+  assert.equal(productFacts.aiClis.find((cli) => cli.id === 'claude-code')?.version, '2.1.336');
   for (const expected of [
     'version: 12.16.1',
     'version: 4.157.0',
@@ -67,7 +67,7 @@ test('verified direct dependency pins match build, runtime, product, and immutab
     'version: 3.11.2',
     'version: 0.54.0',
     'version: 0.74.5',
-    'version: 2.1.325',
+    'version: 2.1.336',
   ]) assert.ok(immutableInputs.includes(expected), `immutable input inventory should contain ${expected}`);
 });
 
@@ -206,26 +206,26 @@ test('release base and archive inputs are versioned and checksum-verified', () =
   assert.match(dockerfile, /test "\$\(grep -F "  \$\{FZF_ASSET\}" \/tmp\/fzf-checksums\.txt \| cut -d' ' -f1\)" = "\$FZF_ARCHIVE_SHA256"/);
   assert.match(dockerfile, /echo "\$FZF_ARCHIVE_SHA256  \/tmp\/\$\{FZF_ASSET\}" \| sha256sum -c -/);
   assert.doesNotMatch(dockerfile, /tmux fzf bat bubblewrap/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.114-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.114-1~deb12u1/);
-  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_AMD64=0a8cda4db34125e8cd0cb710c3379538bb94f06eb5cc440d921860bcdc2273e7/);
-  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_ARM64=8f0d7ee17b7f21cc6a95d90a98fdc1a597728d354546eaaa5fc4d7b3c97f5dbc/);
-  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_AMD64=fe9713b01e8336384848ca9ff4c073d9a36113c71ebf6e1f1e54e8d294b675ae/);
-  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_ARM64=a8e87bd1c04b739f1ae9a17eda1b8a0f1c67a793b020bb742d33b474cb37f501/);
-  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_AMD64=95cf0fa4de92426ea4d6aa2b84f84696ef989b853129242c966bab4f3b2264ad/);
-  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_ARM64=f7cd61ac0a94aec31083cb9085bca827fbe57988649aa094801c6531577c55d1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_AMD64=156\.0\.8078\.129-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_DEBIAN_VERSION_ARM64=156\.0\.8078\.129-1~deb12u1/);
+  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_AMD64=8c973a18ae01920bc33dc20fdb73e27d027a7b1ad75eaa7227c615ea0718d535/);
+  assert.match(dockerfile, /ARG CHROMIUM_PACKAGE_SHA256_ARM64=2278f3ca9d4eaab72a480b96e58aea854a5d88ab345aa2735adbf60db9b6e29a/);
+  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_AMD64=37017e68fd4bff23ff07f014f9dc2823a326d39ee7473997e4f88c2f1a0d81c6/);
+  assert.match(dockerfile, /ARG CHROMIUM_COMMON_PACKAGE_SHA256_ARM64=39ba386be0014594ab3d0c054eb7d90d80faf1c0eee633be4078720b06ba62d6/);
+  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_AMD64=662a2ecf267adbe80d4f7c7fbe2eb9b0bae0325fd315fa8aac998d92142fefba/);
+  assert.match(dockerfile, /ARG CHROMIUM_SANDBOX_PACKAGE_SHA256_ARM64=302070d7aea299bdd1348b593bb351a13651ca3b1ee5aa172e5e9e1faf920d65/);
   assert.match(dockerfile, /apt-get download[\s\S]+chromium-common[\s\S]+chromium-sandbox/);
   assert.match(dockerfile, /\| sha256sum -c -/);
   assert.match(dockerfile, /dpkg-query -W -f='\$\{Version\}' chromium/);
   assert.doesNotMatch(dockerfile, /playwright install/);
-  assert.match(immutableInputs, /Debian Chromium package trio[\s\S]+version: 156\.0\.8078[\s\S]+amd64-version: 156\.0\.8078\.114-1~deb12u1[\s\S]+arm64-version: 156\.0\.8078\.114-1~deb12u1/);
+  assert.match(immutableInputs, /Debian Chromium package trio[\s\S]+version: 156\.0\.8078[\s\S]+amd64-version: 156\.0\.8078\.129-1~deb12u1[\s\S]+arm64-version: 156\.0\.8078\.129-1~deb12u1/);
   const chromiumImmutableBindings = {
-    'amd64-chromium-package-sha256': '0a8cda4db34125e8cd0cb710c3379538bb94f06eb5cc440d921860bcdc2273e7',
-    'arm64-chromium-package-sha256': '8f0d7ee17b7f21cc6a95d90a98fdc1a597728d354546eaaa5fc4d7b3c97f5dbc',
-    'amd64-chromium-common-package-sha256': 'fe9713b01e8336384848ca9ff4c073d9a36113c71ebf6e1f1e54e8d294b675ae',
-    'arm64-chromium-common-package-sha256': 'a8e87bd1c04b739f1ae9a17eda1b8a0f1c67a793b020bb742d33b474cb37f501',
-    'amd64-chromium-sandbox-package-sha256': '95cf0fa4de92426ea4d6aa2b84f84696ef989b853129242c966bab4f3b2264ad',
-    'arm64-chromium-sandbox-package-sha256': 'f7cd61ac0a94aec31083cb9085bca827fbe57988649aa094801c6531577c55d1',
+    'amd64-chromium-package-sha256': '8c973a18ae01920bc33dc20fdb73e27d027a7b1ad75eaa7227c615ea0718d535',
+    'arm64-chromium-package-sha256': '2278f3ca9d4eaab72a480b96e58aea854a5d88ab345aa2735adbf60db9b6e29a',
+    'amd64-chromium-common-package-sha256': '37017e68fd4bff23ff07f014f9dc2823a326d39ee7473997e4f88c2f1a0d81c6',
+    'arm64-chromium-common-package-sha256': '39ba386be0014594ab3d0c054eb7d90d80faf1c0eee633be4078720b06ba62d6',
+    'amd64-chromium-sandbox-package-sha256': '662a2ecf267adbe80d4f7c7fbe2eb9b0bae0325fd315fa8aac998d92142fefba',
+    'arm64-chromium-sandbox-package-sha256': '302070d7aea299bdd1348b593bb351a13651ca3b1ee5aa172e5e9e1faf920d65',
   };
   for (const [field, sha256] of Object.entries(chromiumImmutableBindings)) {
     assert.match(immutableInputs, new RegExp(`^    ${field}: ${sha256}$`, 'm'));
@@ -243,7 +243,7 @@ test('release base and archive inputs are versioned and checksum-verified', () =
 });
 
 test('native installers and their outputs are pinned without unsupported flags', () => {
-  assert.match(dockerfile, /ARG CLAUDE_CODE_VERSION=2\.1\.325/);
+  assert.match(dockerfile, /ARG CLAUDE_CODE_VERSION=2\.1\.336/);
   assert.doesNotMatch(dockerfile, /CLAUDE_INSTALLER_SHA256/);
   assert.doesNotMatch(dockerfile, /CLAUDE_BINARY_SHA256/);
   assert.match(dockerfile, /bash \/tmp\/claude-install\.sh "\$CLAUDE_CODE_VERSION"/);
@@ -295,8 +295,8 @@ test('native installers and their outputs are pinned without unsupported flags',
 });
 
 test('immutable input inventory binds the release-critical inputs', () => {
-  assert.match(dockerfile, /^ARG HOLYCLAUDE_VERSION=1\.7\.4$/m);
-  assert.match(immutableInputs, /^release: v1\.7\.4$/m);
+  assert.match(dockerfile, /^ARG HOLYCLAUDE_VERSION=1\.7\.5$/m);
+  assert.match(immutableInputs, /^release: v1\.7\.5$/m);
   assert.match(immutableInputs, /^reviewed-at: 2026-11-16$/m);
   assert.match(immutableInputs, /^expires-at: 2026-11-26$/m);
   assert.match(

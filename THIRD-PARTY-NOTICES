@@ -12,7 +12,7 @@ licensed under MIT (see LICENSE).
 - Atuin 18.24.5: MIT, https://github.com/atuinsh/atuin
 - Antigravity CLI 1.5.19: proprietary Google software, subject to the Google
   Terms of Service, https://antigravity.google/product/antigravity-cli
-- antigravity-claude-proxy 3.2.0: MIT, Copyright Badri Narayanan,
+- antigravity-claude-proxy 3.2.1: MIT, Copyright Badri Narayanan,
   https://github.com/badrisnarayanan/antigravity-claude-proxy (installed from
   the pinned npm tarball; runs as an s6-managed service on port 8080)
 - engineer-skills 1.8.3: MIT, Copyright Utharn Buranasaksee,

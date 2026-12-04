@@ -43,7 +43,7 @@ One command. Full AI development workstation. Claude Code, web UI, headless brow
 
 You know the drill. You want Claude Code. But you also want it in a browser. With a headless browser for screenshots and testing. With Playwright configured. With every AI CLI. With TypeScript, Python, deployment tools, database clients, GitHub CLI.
 
-v1.7.4 adds rsync and enables key-only SSH on `127.0.0.1:2222`. The host SSH directory is mounted read-write at `~/.ssh` and initialized on boot with `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair, so you can add any number of public keys and use SSH tunnels, outbound SSH, and rsync. The v1.7.3 CLI authentication documentation and the v1.7.2 polyglot toolchain layer remain: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser pins remain: Node 26.13.1, Claude Code 2.1.325, Playwright 1.64.1, and Debian Chromium 156.0.8078.114 on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
+v1.7.5 updates `antigravity-claude-proxy` to 3.2.1 and Claude Code to 2.1.336 and re-pins Debian Chromium to 156.0.8078.129. The v1.7.4 work remains: rsync and key-only SSH on `127.0.0.1:2222`, with the host SSH directory mounted read-write at `~/.ssh` and initialized on boot with `authorized_keys`, `config`, `known_hosts`, and a default `id_ed25519` pair, so you can add any number of public keys and use SSH tunnels, outbound SSH, and rsync. The v1.7.3 CLI authentication documentation and the v1.7.2 polyglot toolchain layer remain: Go 1.27.4, Rust 1.100.1, .NET SDK 10.0.404, Flutter 3.50.1 with Dart 3.14.0 (linux/amd64 only), uv 0.13.10, clang/LLD/LLVM, CMake, Ninja, gdb, GitLab CLI, Bright Data CLI, Linux resource-monitoring tools, Bright Data skills, and this machine's Claude plugin set. The v1.7.1 Antigravity dashboard fixes and the v1.7.0 runtime/browser baseline remain: Node 26.13.1, Playwright 1.64.1, and the Debian Chromium 156.0.8078 security line on AMD64 and ARM64. Flutter has no official linux/arm64 SDK and is skipped on arm64.
 
 > [!WARNING]
 > Dependency scans still run. Accepted upstream vulnerabilities remain listed with their installed versions, raw severity and available fixes; acceptance does not mean fixed. Retained modified third-party artifacts are identified separately from official releases. HolyClaude source checks, artifact integrity and runtime tests still block delivery. See the [dependency policy](security/upstream-dependency-policy.json) and the release's scan evidence before deploying.
@@ -729,7 +729,7 @@ The image also ships the host's Claude Code plugin set (27 installed, the same 2
 
 | CLI | Command | Version | What it's for |
 |-----|---------|---------|---------------|
-| **Claude Code** | `claude` | 2.1.325 | The main event — you're running inside this |
+| **Claude Code** | `claude` | 2.1.336 | The main event — you're running inside this |
 | **Gemini CLI** | `gemini` | 0.68.0 | Google's AI coding agent |
 | **OpenAI Codex** | `codex` | 0.169.0 | OpenAI's coding agent |
 | **Cursor** | `cursor` | `2026.09.15-d2fe57e` | Cursor's AI agent |
@@ -834,7 +834,7 @@ OpenCode is the full-image path for [OpenRouter](https://openrouter.ai/docs/cook
 
 ## :satellite: Antigravity Claude Proxy
 
-HolyClaude ships [antigravity-claude-proxy](https://github.com/badrisnarayanan/antigravity-claude-proxy) 3.2.0 in both image variants. It exposes an Anthropic-compatible API on container port `8080`, translates requests to Antigravity Cloud Code using linked Google accounts, and serves its account dashboard on the same port. s6-overlay starts it on every boot and restarts it if it exits.
+HolyClaude ships [antigravity-claude-proxy](https://github.com/badrisnarayanan/antigravity-claude-proxy) 3.2.1 in both image variants. It exposes an Anthropic-compatible API on container port `8080`, translates requests to Antigravity Cloud Code using linked Google accounts, and serves its account dashboard on the same port. s6-overlay starts it on every boot and restarts it if it exits.
 
 The shipped `~/.claude/settings.json` already points Claude Code at it:
 
